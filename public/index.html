@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>dev-wiki — Boîte à outils développeur</title>
+
+  <!-- PWA & intégration mobile (iOS / Android) -->
+  <meta name="theme-color" content="#C45B3B" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="dev-wiki">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+
+  <!-- Polices locales (100 % hors-ligne, générées par download_fonts.py) -->
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/style.css">
+
+  <!-- Applique thème + accent mémorisés avant le premier rendu (zéro flash) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('wiki_theme');
+        if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+        var a = localStorage.getItem('wiki_accent');
+        if (a && /^#[0-9A-Fa-f]{6}$/.test(a)) {
+          document.documentElement.style.setProperty('--accent', a);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- En-tête universel (compatible safe-area iPhone / Pixel / Desktop) -->
+  <header class="site-header">
+    <div class="container header-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">§</span>
+        <div class="brand-text">
+          <h1 class="brand-title">dev-wiki</h1>
+          <p class="brand-subtitle">HTML · CSS · JS · Python · JSON</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-palette" class="icon-btn" title="Palette de commandes (Ctrl+K)">
+          <span>Rechercher</span>
+          <kbd class="desktop-only">Ctrl+K</kbd>
+        </button>
+        <button type="button" id="btn-undo" class="icon-btn" title="Annuler (Ctrl+Z)" disabled aria-label="Annuler">↶</button>
+        <button type="button" id="btn-redo" class="icon-btn" title="Rétablir (Ctrl+Y)" disabled aria-label="Rétablir">↷</button>
+        <button type="button" id="btn-theme" class="icon-btn" title="Basculer mode clair / sombre">Sombre</button>
+        <button type="button" id="btn-token" class="icon-btn" title="Configurer le token d'écriture (X-Auth-Token)">Clé</button>
+        <button type="button" id="btn-help" class="icon-btn" title="Raccourcis et commandes ( ? )" aria-label="Aide raccourcis">?</button>
+      </div>
+    </div>
+
+    <div class="nav-strip">
+      <nav class="container main-nav" aria-label="Navigation principale">
+        <button type="button" class="nav-btn is-active" data-view="view-cards">Fiches</button>
+        <button type="button" class="nav-btn" data-view="view-labs">Ateliers CSS</button>
+        <button type="button" class="nav-btn" data-view="view-colors">Nuancier</button>
+        <button type="button" class="nav-btn" data-view="view-tools">Outils Dev</button>
+        <button type="button" class="nav-btn" data-view="view-prompts">Prompts</button>
+        <button type="button" class="nav-btn" data-view="view-manage">Gestion &amp; Scripts</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- ===================================================================
+         VUE 1 : FICHES (INDEX LÉGER + CHARGEMENT AU CLIC)
+    ==================================================================== -->
+    <section id="view-cards" class="view is-active" aria-label="Recherche et fiches">
+      <div class="search-panel">
+        <div class="search-head-row">
+          <label for="search-input" class="search-label">Que veux-tu faire ?</label>
+          <span class="search-hint desktop-only"><kbd>/</kbd> focus · <kbd>Échap</kbd> vider · <kbd>Ctrl+K</kbd> commandes</span>
+        </div>
+
+        <div class="search-row">
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Ex. centrer un bloc, flexbox, lire json, regex python..."
+            autocomplete="off"
+          >
+          <button type="button" id="search-clear" class="btn btn-secondary" hidden>Effacer</button>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filtrer par langage">
+          <button type="button" class="chip is-active" data-lang="all">Tous <span class="chip-count" data-count="all">0</span></button>
+          <button type="button" class="chip" data-lang="html">HTML <span class="chip-count" data-count="html">0</span></button>
+          <button type="button" class="chip" data-lang="css">CSS <span class="chip-count" data-count="css">0</span></button>
+          <button type="button" class="chip" data-lang="js">JS <span class="chip-count" data-count="js">0</span></button>
+          <button type="button" class="chip" data-lang="python">Python <span class="chip-count" data-count="python">0</span></button>
+          <button type="button" class="chip" data-lang="json">JSON <span class="chip-count" data-count="json">0</span></button>
+
+          <span class="filter-sep" aria-hidden="true"></span>
+
+          <button type="button" class="chip chip-toggle" id="filter-fav" aria-pressed="false">★ Favoris</button>
+          <button type="button" class="chip chip-toggle" id="filter-noted" aria-pressed="false">Notes</button>
+          <button type="button" class="chip chip-toggle" id="filter-preview" aria-pressed="false">Aperçu</button>
+
+          <div class="filter-right">
+            <span id="results-count" class="results-count">0 fiche</span>
+            <button type="button" id="mobile-cols-btn" class="btn btn-small mobile-only" title="Basculer 2 colonnes / 1 colonne">2 col.</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Récemment consultées -->
+      <div id="recent-section" class="recent-bar" hidden>
+        <span class="recent-label">Récentes :</span>
+        <div id="recent-list" class="recent-list"></div>
+      </div>
+
+      <!-- Grille des fiches (2 col. compactes mobile, 3 col. desktop) -->
+      <div id="cards-grid" class="cards-grid cols-mobile-2"></div>
+
+      <div id="load-more-wrap" class="load-more-wrap" hidden>
+        <button type="button" id="load-more-btn" class="btn btn-secondary">Afficher plus de fiches</button>
+      </div>
+
+      <p id="cards-empty" class="empty-state" hidden>Aucune fiche ne correspond à cette recherche.</p>
+    </section>
+
+    <!-- ===================================================================
+         VUE 2 : ATELIERS CSS INTERACTIFS (6 ATELIERS)
+    ==================================================================== -->
+    <section id="view-labs" class="view" aria-label="Ateliers CSS interactifs" hidden>
+      <div class="section-head">
+        <h2>Ateliers CSS en direct</h2>
+        <div class="sub-tabs" role="tablist">
+          <button type="button" class="sub-tab is-active" data-lab="lab-box">Box Model</button>
+          <button type="button" class="sub-tab" data-lab="lab-flex">Flexbox</button>
+          <button type="button" class="sub-tab" data-lab="lab-grid">CSS Grid</button>
+          <button type="button" class="sub-tab" data-lab="lab-shadow">Ombres</button>
+          <button type="button" class="sub-tab" data-lab="lab-clamp">Clamp()</button>
+          <button type="button" class="sub-tab" data-lab="lab-glass">Verre dépoli</button>
+        </div>
+      </div>
+
+      <!-- Atelier 1 : Box Model -->
+      <div id="lab-box" class="lab-panel is-active">
+        <div class="lab-controls">
+          <label class="control-field">
+            <span>Margin (marge externe) : <strong id="val-margin">24px</strong></span>
+            <input type="range" id="box-margin" min="0" max="60" value="24">
+          </label>
+          <label class="control-field">
+            <span>Border (bordure) : <strong id="val-border">4px</strong></span>
+            <input type="range" id="box-border" min="0" max="20" value="4">
+          </label>
+          <label class="control-field">
+            <span>Padding (marge interne) : <strong id="val-padding">20px</strong></span>
+            <input type="range" id="box-padding" min="0" max="60" value="20">
+          </label>
+          <label class="control-field">
+            <span>Width (largeur) : <strong id="val-width">220px</strong></span>
+            <input type="range" id="box-width" min="120" max="340" value="220">
+          </label>
+          <label class="control-field">
+            <span>box-sizing</span>
+            <select id="box-sizing">
+              <option value="border-box">border-box (recommandé)</option>
+              <option value="content-box">content-box (défaut CSS)</option>
+            </select>
+          </label>
+          <div class="code-output-wrap">
+            <pre id="box-code" class="code-block"></pre>
+            <button type="button" class="btn btn-small copy-target" data-copy="box-code">Copier CSS</button>
+          </div>
+        </div>
+
+        <div class="lab-stage">
+          <div id="box-margin-zone" class="box-margin-zone">
+            <span class="zone-tag">margin</span>
+            <div id="box-demo" class="box-demo">
+              <div class="box-content">Contenu</div>
+            </div>
+          </div>
+          <p id="box-metrics" class="lab-metrics"></p>
+        </div>
+      </div>
+
+      <!-- Atelier 2 : Flexbox -->
+      <div id="lab-flex" class="lab-panel" hidden>
+        <div class="lab-controls">
+          <label class="control-field">
+            <span>flex-direction</span>
+            <select id="flex-direction">
+              <option value="row">row</option>
+              <option value="row-reverse">row-reverse</option>
+              <option value="column">column</option>
+              <option value="column-reverse">column-reverse</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>justify-content (axe principal)</span>
+            <select id="flex-justify">
+              <option value="flex-start">flex-start</option>
+              <option value="center">center</option>
+              <option value="flex-end">flex-end</option>
+              <option value="space-between">space-between</option>
+              <option value="space-around">space-around</option>
+              <option value="space-evenly">space-evenly</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>align-items (axe secondaire)</span>
+            <select id="flex-align">
+              <option value="stretch">stretch</option>
+              <option value="flex-start">flex-start</option>
+              <option value="center">center</option>
+              <option value="flex-end">flex-end</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>flex-wrap</span>
+            <select id="flex-wrap">
+              <option value="nowrap">nowrap</option>
+              <option value="wrap">wrap</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>gap : <strong id="val-flex-gap">12px</strong></span>
+            <input type="range" id="flex-gap" min="0" max="40" value="12">
+          </label>
+          <div class="code-output-wrap">
+            <pre id="flex-code" class="code-block"></pre>
+            <button type="button" class="btn btn-small copy-target" data-copy="flex-code">Copier CSS</button>
+          </div>
+        </div>
+
+        <div class="lab-stage">
+          <div id="flex-demo" class="flex-demo">
+            <div class="demo-item">1</div>
+            <div class="demo-item">2</div>
+            <div class="demo-item">3</div>
+            <div class="demo-item">4</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atelier 3 : CSS Grid -->
+      <div id="lab-grid" class="lab-panel" hidden>
+        <div class="lab-controls">
+          <label class="control-field">
+            <span>Colonnes : <strong id="val-grid-cols">3</strong></span>
+            <input type="range" id="grid-cols" min="1" max="5" value="3">
+          </label>
+          <label class="control-field">
+            <span>gap : <strong id="val-grid-gap">12px</strong></span>
+            <input type="range" id="grid-gap" min="0" max="40" value="12">
+          </label>
+          <label class="control-field">
+            <span>justify-items</span>
+            <select id="grid-justify">
+              <option value="stretch">stretch</option>
+              <option value="start">start</option>
+              <option value="center">center</option>
+              <option value="end">end</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>align-items</span>
+            <select id="grid-align">
+              <option value="stretch">stretch</option>
+              <option value="start">start</option>
+              <option value="center">center</option>
+              <option value="end">end</option>
+            </select>
+          </label>
+          <div class="code-output-wrap">
+            <pre id="grid-code" class="code-block"></pre>
+            <button type="button" class="btn btn-small copy-target" data-copy="grid-code">Copier CSS</button>
+          </div>
+        </div>
+
+        <div class="lab-stage">
+          <div id="grid-demo" class="grid-demo">
+            <div class="demo-item">A</div>
+            <div class="demo-item">B</div>
+            <div class="demo-item">C</div>
+            <div class="demo-item">D</div>
+            <div class="demo-item">E</div>
+            <div class="demo-item">F</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atelier 4 : Ombres (box-shadow) -->
+      <div id="lab-shadow" class="lab-panel" hidden>
+        <div class="lab-controls">
+          <label class="control-field">
+            <span>Décalage X : <strong id="val-sh-x">0px</strong></span>
+            <input type="range" id="sh-x" min="-40" max="40" value="0">
+          </label>
+          <label class="control-field">
+            <span>Décalage Y : <strong id="val-sh-y">12px</strong></span>
+            <input type="range" id="sh-y" min="-40" max="40" value="12">
+          </label>
+          <label class="control-field">
+            <span>Flou (blur) : <strong id="val-sh-blur">28px</strong></span>
+            <input type="range" id="sh-blur" min="0" max="80" value="28">
+          </label>
+          <label class="control-field">
+            <span>Étendue (spread) : <strong id="val-sh-spread">-6px</strong></span>
+            <input type="range" id="sh-spread" min="-24" max="24" value="-6">
+          </label>
+          <label class="control-field">
+            <span>Opacité : <strong id="val-sh-alpha">18%</strong></span>
+            <input type="range" id="sh-alpha" min="2" max="60" value="18">
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="sh-inset">
+            <span>Ombre interne (inset)</span>
+          </label>
+          <div class="code-output-wrap">
+            <pre id="shadow-code" class="code-block"></pre>
+            <button type="button" class="btn btn-small copy-target" data-copy="shadow-code">Copier CSS</button>
+          </div>
+        </div>
+
+        <div class="lab-stage">
+          <div id="shadow-demo" class="shadow-demo">Carte avec ombre</div>
+        </div>
+      </div>
+
+      <!-- Atelier 5 : Tailles fluides clamp() -->
+      <div id="lab-clamp" class="lab-panel" hidden>
+        <div class="lab-controls">
+          <label class="control-field">
+            <span>Taille min (px) : <strong id="val-cl-min">18px</strong></span>
+            <input type="range" id="cl-min" min="12" max="40" value="18">
+          </label>
+          <label class="control-field">
+            <span>Taille max (px) : <strong id="val-cl-max">44px</strong></span>
+            <input type="range" id="cl-max" min="20" max="96" value="44">
+          </label>
+          <label class="control-field">
+            <span>Écran min (px) : <strong id="val-cl-vwmin">375px</strong></span>
+            <input type="range" id="cl-vwmin" min="320" max="600" step="5" value="375">
+          </label>
+          <label class="control-field">
+            <span>Écran max (px) : <strong id="val-cl-vwmax">1440px</strong></span>
+            <input type="range" id="cl-vwmax" min="900" max="1920" step="20" value="1440">
+          </label>
+          <label class="control-field">
+            <span>Simuler largeur écran : <strong id="val-cl-sim">960px</strong></span>
+            <input type="range" id="cl-sim" min="320" max="1920" step="10" value="960">
+          </label>
+          <div class="code-output-wrap">
+            <pre id="clamp-code" class="code-block"></pre>
+            <button type="button" class="btn btn-small copy-target" data-copy="clamp-code">Copier CSS</button>
+          </div>
+        </div>
+
+        <div class="lab-stage">
+          <div class="clamp-preview-box">
+            <p id="clamp-demo" class="clamp-demo">Typographie fluide sans media query</p>
+            <p id="clamp-metrics" class="lab-metrics"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atelier 6 : Verre dépoli (backdrop-filter) -->
+      <div id="lab-glass" class="lab-panel" hidden>
+        <div class="lab-controls">
+          <label class="control-field">
+            <span>Flou (blur) : <strong id="val-gl-blur">14px</strong></span>
+            <input type="range" id="gl-blur" min="0" max="32" value="14">
+          </label>
+          <label class="control-field">
+            <span>Opacité fond : <strong id="val-gl-alpha">65%</strong></span>
+            <input type="range" id="gl-alpha" min="8" max="90" value="65">
+          </label>
+          <label class="control-field">
+            <span>Opacité bordure : <strong id="val-gl-border">35%</strong></span>
+            <input type="range" id="gl-border" min="0" max="80" value="35">
+          </label>
+          <label class="control-field">
+            <span>Saturation : <strong id="val-gl-sat">140%</strong></span>
+            <input type="range" id="gl-sat" min="100" max="200" step="5" value="140">
+          </label>
+          <label class="control-field">
+            <span>Arrondi : <strong id="val-gl-radius">14px</strong></span>
+            <input type="range" id="gl-radius" min="0" max="28" value="14">
+          </label>
+          <div class="code-output-wrap">
+            <pre id="glass-code" class="code-block"></pre>
+            <button type="button" class="btn btn-small copy-target" data-copy="glass-code">Copier CSS</button>
+          </div>
+        </div>
+
+        <div class="lab-stage glass-stage">
+          <div class="glass-orb glass-orb-1" aria-hidden="true"></div>
+          <div class="glass-orb glass-orb-2" aria-hidden="true"></div>
+          <div id="glass-demo" class="glass-demo">
+            <strong>Effet Liquid Glass</strong>
+            <span>Flou natif sur l'arrière-plan via backdrop-filter.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VUE 3 : NUANCIER, COULEURS FAVORITES, WCAG & PALETTES
+    ==================================================================== -->
+    <section id="view-colors" class="view" aria-label="Nuancier et contraste WCAG" hidden>
+      <div class="section-head">
+        <h2>Nuancier, Favoris &amp; Contraste WCAG</h2>
+      </div>
+
+      <div class="color-layout">
+        <!-- Sélecteur libre + Sauvegarde favoris -->
+        <div class="panel">
+          <h3>Sélecteur libre</h3>
+          <div class="color-picker-row">
+            <input type="color" id="color-native" value="#C45B3B" aria-label="Choisir une couleur">
+            <div id="color-swatch" class="color-swatch"></div>
+          </div>
+
+          <div class="color-inputs">
+            <label class="control-field">
+              <span>HEX</span>
+              <div class="copy-input-row">
+                <input type="text" id="color-hex" value="#C45B3B" maxlength="7">
+                <button type="button" class="btn btn-small copy-value" data-input="color-hex">Copier</button>
+              </div>
+            </label>
+            <label class="control-field">
+              <span>RGB</span>
+              <div class="copy-input-row">
+                <input type="text" id="color-rgb" readonly>
+                <button type="button" class="btn btn-small copy-value" data-input="color-rgb">Copier</button>
+              </div>
+            </label>
+            <label class="control-field">
+              <span>HSL</span>
+              <div class="copy-input-row">
+                <input type="text" id="color-hsl" readonly>
+                <button type="button" class="btn btn-small copy-value" data-input="color-hsl">Copier</button>
+              </div>
+            </label>
+          </div>
+
+          <div class="fav-save-box">
+            <input type="text" id="color-fav-name" maxlength="40" placeholder="Nom de la couleur (ex. Ardoise, Sauge...)">
+            <div class="fav-save-actions">
+              <button type="button" id="color-save-fav" class="btn btn-primary btn-small">+ Ajouter aux favoris</button>
+              <button type="button" id="color-apply-accent" class="btn btn-secondary btn-small">Appliquer en accent du site</button>
+            </div>
+            <p id="accent-contrast-warning" class="warning-note" hidden></p>
+          </div>
+        </div>
+
+        <!-- Contraste WCAG -->
+        <div class="panel">
+          <h3>Contraste WCAG</h3>
+          <div class="wcag-pickers">
+            <label class="control-field">
+              <span>Couleur du texte</span>
+              <div class="inline-picker">
+                <input type="color" id="wcag-fg" value="#22211F">
+                <input type="text" id="wcag-fg-hex" value="#22211F" maxlength="7">
+              </div>
+            </label>
+            <label class="control-field">
+              <span>Couleur de fond</span>
+              <div class="inline-picker">
+                <input type="color" id="wcag-bg" value="#F7F4EF">
+                <input type="text" id="wcag-bg-hex" value="#F7F4EF" maxlength="7">
+              </div>
+            </label>
+          </div>
+
+          <button type="button" id="wcag-swap" class="btn btn-secondary btn-small">Inverser texte / fond</button>
+
+          <div id="wcag-preview" class="wcag-preview">
+            <p class="wcag-sample-large">Titre exemple (24px)</p>
+            <p class="wcag-sample-normal">Texte courant de paragraphe pour vérifier la lisibilité réelle.</p>
+          </div>
+
+          <div class="wcag-results">
+            <div class="wcag-ratio">Ratio : <strong id="wcag-ratio-val">15.2:1</strong></div>
+            <div class="wcag-badges">
+              <span id="badge-aa-normal" class="wcag-badge">AA Normal</span>
+              <span id="badge-aa-large" class="wcag-badge">AA Grand</span>
+              <span id="badge-aaa-normal" class="wcag-badge">AAA Normal</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Base de couleurs favorites (data/colors.json) -->
+      <div class="panel fav-colors-panel">
+        <div class="panel-head">
+          <h3>Mes couleurs favorites (data/colors.json)</h3>
+          <button type="button" id="btn-export-colors-css" class="btn btn-secondary btn-small">Copier en variables :root</button>
+        </div>
+        <div id="fav-colors-grid" class="fav-colors-grid"></div>
+      </div>
+
+      <!-- Palettes harmonieuses -->
+      <div class="panel palettes-panel">
+        <div class="panel-head">
+          <h3>Palettes harmonieuses (clic pour copier)</h3>
+          <select id="palette-mode" aria-label="Type d'harmonie">
+            <option value="analogous">Analogue</option>
+            <option value="complementary">Complémentaire</option>
+            <option value="triadic">Triadique</option>
+            <option value="monochrome">Monochrome</option>
+          </select>
+        </div>
+        <div id="palette-grid" class="palette-grid"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VUE 4 : OUTILS DEV (REGEX, BASE64/URL/JWT, CLÉS, RACCOURCIS)
+    ==================================================================== -->
+    <section id="view-tools" class="view" aria-label="Outils développeur" hidden>
+      <div class="section-head">
+        <h2>Outils développeur (100 % local)</h2>
+        <div class="sub-tabs" role="tablist">
+          <button type="button" class="sub-tab is-active" data-tool="tool-regex">Testeur Regex</button>
+          <button type="button" class="sub-tab" data-tool="tool-codec">Base64 / URL / JWT</button>
+          <button type="button" class="sub-tab" data-tool="tool-keygen">Générateur Clés</button>
+          <button type="button" class="sub-tab" data-tool="tool-shortcuts">Raccourcis &amp; Commandes</button>
+        </div>
+      </div>
+
+      <!-- Outil 1 : Testeur Regex -->
+      <div id="tool-regex" class="tool-panel is-active panel">
+        <div class="regex-row">
+          <label class="control-field regex-pattern-field">
+            <span>Expression régulière</span>
+            <input type="text" id="regex-pattern" class="mono-input" placeholder="Ex. [a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}" value="\b[A-Za-z0-9_-]{3,16}\b">
+          </label>
+          <label class="control-field regex-flags-field">
+            <span>Drapeaux (flags)</span>
+            <input type="text" id="regex-flags" class="mono-input" value="gi" maxlength="6">
+          </label>
+        </div>
+        <p id="regex-error" class="warning-note" hidden></p>
+
+        <label class="control-field">
+          <span>Texte de test</span>
+          <textarea id="regex-input" rows="4" class="mono-input">Serveurs LAN : nuc-01, nuc_i7, pc-fixe (port 8080)</textarea>
+        </label>
+
+        <div class="tool-result-head">
+          <strong>Aperçu surligné</strong>
+          <span id="regex-count" class="muted">0 correspondance</span>
+        </div>
+        <div id="regex-highlight" class="regex-highlight"></div>
+        <pre id="regex-matches" class="code-block"></pre>
+      </div>
+
+      <!-- Outil 2 : Base64 / URL / Décodeur JWT -->
+      <div id="tool-codec" class="tool-panel" hidden>
+        <div class="tools-grid-2">
+          <div class="panel">
+            <h3>Base64 &amp; URL (UTF-8)</h3>
+            <label class="control-field">
+              <span>Entrée</span>
+              <textarea id="codec-input" rows="5" class="mono-input" placeholder="Texte, Base64 ou URL à convertir..."></textarea>
+            </label>
+            <div class="manage-actions">
+              <button type="button" id="btn-b64-enc" class="btn btn-primary btn-small">Base64 Encoder</button>
+              <button type="button" id="btn-b64-dec" class="btn btn-secondary btn-small">Base64 Décoder</button>
+              <button type="button" id="btn-url-enc" class="btn btn-secondary btn-small">URL Encoder</button>
+              <button type="button" id="btn-url-dec" class="btn btn-secondary btn-small">URL Décoder</button>
+            </div>
+            <label class="control-field">
+              <span>Résultat</span>
+              <textarea id="codec-output" rows="5" class="mono-input" readonly></textarea>
+            </label>
+            <button type="button" id="btn-codec-copy" class="btn btn-small">Copier le résultat</button>
+          </div>
+
+          <div class="panel">
+            <h3>Décodeur JWT (hors-ligne)</h3>
+            <p class="panel-desc">Décode l'en-tête et le payload localement sans jamais envoyer ton jeton sur Internet (ne vérifie pas la signature cryptographique).</p>
+            <label class="control-field">
+              <span>Jeton JWT (header.payload.signature)</span>
+              <textarea id="jwt-input" rows="4" class="mono-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+            </label>
+            <p id="jwt-status" class="status-note"></p>
+            <div class="jwt-outputs">
+              <div>
+                <span class="mini-label">Header</span>
+                <pre id="jwt-header" class="code-block">{}</pre>
+              </div>
+              <div>
+                <span class="mini-label">Payload</span>
+                <pre id="jwt-payload" class="code-block">{}</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Outil 3 : Générateur de clés / tokens sécurisés -->
+      <div id="tool-keygen" class="tool-panel panel" hidden>
+        <h3>Générateur cryptographique (crypto.getRandomValues)</h3>
+        <p class="panel-desc">Génère des secrets robustes pour <code>WIKI_TOKEN</code>, clés API, WireGuard ou mots de passe sans aucun serveur distant.</p>
+        <div class="keygen-controls">
+          <label class="control-field">
+            <span>Longueur : <strong id="val-key-len">32</strong> caractères</span>
+            <input type="range" id="key-len" min="12" max="96" value="32">
+          </label>
+          <div class="keygen-checks">
+            <label class="checkbox-field"><input type="checkbox" id="key-upper" checked> Majuscules (A-Z)</label>
+            <label class="checkbox-field"><input type="checkbox" id="key-lower" checked> Minuscules (a-z)</label>
+            <label class="checkbox-field"><input type="checkbox" id="key-digits" checked> Chiffres (0-9)</label>
+            <label class="checkbox-field"><input type="checkbox" id="key-symbols"> Symboles (!@#...)</label>
+          </div>
+          <div class="manage-actions">
+            <button type="button" id="btn-key-gen" class="btn btn-primary">Générer un secret</button>
+            <button type="button" id="btn-key-hex" class="btn btn-secondary">Générer 32 octets HEX</button>
+            <button type="button" id="btn-key-uuid" class="btn btn-secondary">Générer UUID v4</button>
+          </div>
+          <div class="copy-input-row">
+            <input type="text" id="key-output" class="mono-input" readonly>
+            <button type="button" id="btn-key-copy" class="btn btn-small">Copier</button>
+          </div>
+          <p id="key-entropy" class="status-note"></p>
+        </div>
+      </div>
+
+      <!-- Outil 4 : Documentation des raccourcis & commandes -->
+      <div id="tool-shortcuts" class="tool-panel panel" hidden>
+        <h3>Raccourcis clavier &amp; Commandes dev-wiki</h3>
+        <p class="panel-desc">Les raccourcis globaux sont désactivés automatiquement lorsque tu écris dans un champ texte afin de préserver les raccourcis natifs (Ctrl+Z, copier/coller).</p>
+        <div id="shortcuts-table-wrap" class="shortcuts-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VUE 5 : BIBLIOTHÈQUE DE PROMPTS (data/prompts.json)
+    ==================================================================== -->
+    <section id="view-prompts" class="view" aria-label="Bibliothèque de prompts" hidden>
+      <div class="section-head">
+        <h2>Prompts &amp; Templates IA</h2>
+        <button type="button" id="btn-prompt-new" class="btn btn-primary btn-small">+ Nouveau prompt</button>
+      </div>
+
+      <div class="prompts-layout">
+        <aside class="panel prompts-sidebar">
+          <input type="search" id="prompt-search" class="search-input compact-input" placeholder="Filtrer les prompts...">
+          <div id="prompts-list" class="prompts-list"></div>
+        </aside>
+
+        <div class="panel prompts-editor">
+          <!-- Variables dynamiques injectées à la copie -->
+          <div class="prompt-vars-box">
+            <div class="prompt-vars-head">
+              <strong>Variables automatiques à la copie</strong>
+              <span id="prompt-ids-info" class="muted">0 ID existant</span>
+            </div>
+            <div class="prompt-vars-grid">
+              <label class="control-field">
+                <span><code>{{COUNT}}</code> (nombre de fiches)</span>
+                <input type="number" id="prompt-var-count" min="1" max="100" value="20">
+              </label>
+              <label class="control-field">
+                <span><code>{{THEMES}}</code> (thèmes prioritaires)</span>
+                <input type="text" id="prompt-var-themes" placeholder="Ex. Sécurité Web, CSS moderne, Python async...">
+              </label>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <label class="control-field">
+              <span>Catégorie</span>
+              <input type="text" id="prompt-category" maxlength="40" placeholder="dev-wiki, Sécurité, Dev...">
+            </label>
+            <label class="control-field">
+              <span>Titre du prompt</span>
+              <input type="text" id="prompt-title" maxlength="100" placeholder="Nom clair du prompt">
+            </label>
+          </div>
+
+          <label class="control-field">
+            <span>Description courte</span>
+            <input type="text" id="prompt-desc" maxlength="240" placeholder="À quoi sert ce prompt ?">
+          </label>
+
+          <label class="control-field">
+            <span>Contenu (utilise <code>{{EXISTING_IDS}}</code>, <code>{{COUNT}}</code>, <code>{{THEMES}}</code>)</span>
+            <textarea id="prompt-content" rows="12" class="mono-input"></textarea>
+          </label>
+
+          <div class="manage-actions">
+            <button type="button" id="btn-prompt-copy-ready" class="btn btn-primary">Copier prêt à l'emploi</button>
+            <button type="button" id="btn-prompt-copy-raw" class="btn btn-secondary">Copier le modèle brut</button>
+            <button type="button" id="btn-prompt-save" class="btn btn-secondary">Enregistrer</button>
+            <button type="button" id="btn-prompt-delete" class="btn btn-danger-outline">Supprimer</button>
+          </div>
+          <p id="prompt-status" class="status-note" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VUE 6 : GESTION, STATS, SCRIPTS, IMPORT/JSON, BACKUPS & POLICES
+    ==================================================================== -->
+    <section id="view-manage" class="view" aria-label="Gestion et scripts" hidden>
+      <!-- Statistiques de la base -->
+      <div id="stats-bar" class="stats-bar"></div>
+
+      <!-- Panneau Scripts Python & Console en direct -->
+      <div class="panel scripts-panel">
+        <div class="panel-head">
+          <h2>Scripts Python &amp; Console en direct</h2>
+          <span id="script-status" class="script-badge">Inactif</span>
+        </div>
+
+        <div class="scripts-config-row">
+          <label class="control-field lm-url-field">
+            <span>URL LM Studio (PC fixe en local ou IP LAN depuis le NUC)</span>
+            <div class="copy-input-row">
+              <input type="text" id="script-lm-url" class="mono-input" value="http://localhost:1235/v1/chat/completions">
+              <button type="button" id="btn-save-lm-url" class="btn btn-secondary btn-small">Sauver URL</button>
+            </div>
+          </label>
+
+          <label class="control-field script-count-field">
+            <span>Nb fiches à générer</span>
+            <input type="number" id="script-count" min="1" max="200" value="10">
+          </label>
+        </div>
+
+        <label class="checkbox-field script-apply-check">
+          <input type="checkbox" id="script-apply-flag">
+          <span><strong>Appliquer / Fusionner réellement</strong> (<code>--apply</code> / <code>--merge</code>) — décoché = simulation dry-run sans écriture</span>
+        </label>
+
+        <div class="scripts-buttons">
+          <button type="button" class="btn btn-primary btn-small script-run-btn" data-script="generate_fiches">generate_fiches</button>
+          <button type="button" class="btn btn-secondary btn-small script-run-btn" data-script="clean_fiches">clean_fiches</button>
+          <button type="button" class="btn btn-primary btn-small script-run-btn" data-script="generate_nuit">generate_nuit</button>
+          <button type="button" class="btn btn-secondary btn-small script-run-btn" data-script="clean_nuit">clean_nuit</button>
+          <button type="button" class="btn btn-secondary btn-small script-run-btn" data-script="audit_nuit">audit_nuit</button>
+          <button type="button" id="btn-script-stop" class="btn btn-danger btn-small" disabled>Arrêter</button>
+          <button type="button" id="btn-script-clear" class="btn btn-small">Vider console</button>
+        </div>
+
+        <pre id="script-console" class="code-block script-console">Prêt. Choisis un script ci-dessus.</pre>
+      </div>
+
+      <!-- Création unitaire & Import/Formateur JSON -->
+      <div class="manage-layout">
+        <div class="panel">
+          <h2>Nouvelle fiche</h2>
+          <form id="card-form" class="card-form">
+            <div class="form-row-2">
+              <label class="control-field">
+                <span>Langage</span>
+                <select id="form-lang" required>
+                  <option value="html">HTML</option>
+                  <option value="css">CSS</option>
+                  <option value="js">JavaScript</option>
+                  <option value="python">Python</option>
+                  <option value="json">JSON</option>
+                </select>
+              </label>
+              <label class="control-field">
+                <span>Titre</span>
+                <input type="text" id="form-title" placeholder="Ex. Centrer un bloc en Flexbox" required>
+              </label>
+            </div>
+
+            <label class="control-field">
+              <span>Intentions de recherche (séparées par des virgules)</span>
+              <input type="text" id="form-intents" placeholder="centrer, aligner au milieu, flexbox centre" required>
+            </label>
+
+            <label class="control-field">
+              <span>Résumé concis</span>
+              <textarea id="form-summary" rows="2" placeholder="À quoi sert ce bout de code et quand l'utiliser." required></textarea>
+            </label>
+
+            <label class="control-field">
+              <span>Code</span>
+              <textarea id="form-code" rows="6" class="mono-input" placeholder=".parent { display: flex; ... }" required></textarea>
+            </label>
+
+            <label class="control-field">
+              <span>Aperçu HTML/CSS isolé (optionnel, rendu en iframe sandbox)</span>
+              <textarea id="form-preview" rows="4" class="mono-input" placeholder="<style>...</style><div>...</div>"></textarea>
+            </label>
+
+            <button type="submit" class="btn btn-primary">Enregistrer la fiche</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Import / Export &amp; Formateur JSON</h2>
+          <p class="panel-desc">
+            Colle un JSON pour le valider, le formater ou importer un lot de fiches directement dans <code>data/fiches.json</code>.
+          </p>
+
+          <label class="control-field">
+            <span>Zone JSON (lot de fiches ou JSON libre à formater)</span>
+            <textarea id="import-json" rows="10" class="mono-input" placeholder='[
+  {
+    "lang": "css",
+    "title": "...",
+    "intents": ["..."],
+    "summary": "...",
+    "code": "...",
+    "previewHtml": ""
+  }
+]'></textarea>
+          </label>
+
+          <div class="manage-actions">
+            <button type="button" id="btn-json-format" class="btn btn-secondary btn-small">Formater (2 esp.)</button>
+            <button type="button" id="btn-json-minify" class="btn btn-secondary btn-small">Minifier</button>
+            <button type="button" id="btn-json-validate" class="btn btn-secondary btn-small">Valider JSON</button>
+            <button type="button" id="btn-json-copy" class="btn btn-small">Copier</button>
+          </div>
+
+          <div class="manage-actions">
+            <button type="button" id="btn-import" class="btn btn-primary">Importer le lot</button>
+            <button type="button" id="btn-export" class="btn btn-secondary">Exporter fiches.json</button>
+          </div>
+          <p id="import-status" class="status-note" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <!-- Sauvegardes & Polices locales -->
+      <div class="manage-layout-equal">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Sauvegardes (data/backups/)</h3>
+            <button type="button" id="btn-create-backup" class="btn btn-primary btn-small">+ Créer une sauvegarde</button>
+          </div>
+          <p class="panel-desc">Conserve automatiquement les 10 dernières sauvegardes manuelles (tes fichiers <code>.bak</code> existants ne sont jamais touchés).</p>
+          <div id="backups-list" class="simple-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Polices locales (100 % hors-ligne)</h3>
+          </div>
+          <p class="panel-desc">Télécharge des polices Google Fonts en <code>.woff2</code> dans <code>public/fonts/</code> (sécurisé sur <code>fonts.googleapis.com</code> uniquement).</p>
+          <div class="font-install-row">
+            <input type="text" id="font-query" placeholder="Nom (ex. JetBrains Mono) ou URL CSS2">
+            <input type="text" id="font-weights" value="400,600,700" placeholder="Graisses">
+            <button type="button" id="btn-install-font" class="btn btn-primary btn-small">Télécharger</button>
+          </div>
+          <p id="font-status" class="status-note" aria-live="polite"></p>
+          <div id="fonts-list" class="simple-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================
+       MODALE 1 : DÉTAIL, BAC À SABLE LIVE, NOTES & ÉDITION D'UNE FICHE
+  ==================================================================== -->
+  <dialog id="card-modal" class="card-modal">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <div>
+          <span id="modal-lang" class="lang-badge"></span>
+          <h2 id="modal-title" class="modal-title"></h2>
+        </div>
+        <div class="modal-head-actions">
+          <button type="button" id="modal-fav" class="btn btn-secondary btn-small">☆ Favori</button>
+          <button type="button" id="modal-edit-toggle" class="btn btn-secondary btn-small">Modifier</button>
+          <button type="button" id="modal-delete" class="btn btn-danger-outline btn-small">Supprimer</button>
+          <button type="button" id="modal-close" class="btn btn-secondary btn-small" aria-label="Fermer">Fermer</button>
+        </div>
+      </div>
+
+      <!-- Mode lecture -->
+      <div id="modal-read-view">
+        <p id="modal-summary" class="modal-summary"></p>
+        <div id="modal-intents" class="modal-intents"></div>
+
+        <div class="modal-section">
+          <div class="modal-section-head">
+            <h3>Code</h3>
+            <div class="code-toolbar-btns">
+              <button type="button" id="modal-sandbox-toggle" class="btn btn-small" hidden>Tester en live</button>
+              <button type="button" id="modal-copy" class="btn btn-small">Copier</button>
+            </div>
+          </div>
+          <pre id="modal-code-pre" class="code-block"><code id="modal-code"></code></pre>
+
+          <div id="modal-sandbox-wrap" class="sandbox-wrap" hidden>
+            <textarea id="modal-sandbox-input" rows="8" class="mono-input" spellcheck="false"></textarea>
+            <div class="sandbox-actions">
+              <button type="button" id="modal-sandbox-reset" class="btn btn-small">Réinitialiser l'aperçu</button>
+              <span class="muted">Mise à jour instantanée dans l'iframe isolée</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="modal-preview-wrap" class="modal-section" hidden>
+          <h3>Aperçu isolé (sandbox)</h3>
+          <iframe
+            id="modal-preview"
+            class="preview-frame"
+            sandbox=""
+            title="Aperçu isolé de la fiche"
+          ></iframe>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-head">
+            <h3>Notes perso</h3>
+            <span id="modal-note-status" class="muted"></span>
+          </div>
+          <textarea id="modal-note-input" rows="3" placeholder="Ajouter un mémo perso synchronisé sur cette fiche..."></textarea>
+        </div>
+      </div>
+
+      <!-- Mode édition de la fiche -->
+      <form id="modal-edit-form" class="card-form" hidden>
+        <div class="form-row-2">
+          <label class="control-field">
+            <span>Langage</span>
+            <select id="edit-lang" required>
+              <option value="html">HTML</option>
+              <option value="css">CSS</option>
+              <option value="js">JavaScript</option>
+              <option value="python">Python</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+          <label class="control-field">
+            <span>Titre</span>
+            <input type="text" id="edit-title" required>
+          </label>
+        </div>
+        <label class="control-field">
+          <span>Intentions (séparées par des virgules)</span>
+          <input type="text" id="edit-intents" required>
+        </label>
+        <label class="control-field">
+          <span>Résumé</span>
+          <textarea id="edit-summary" rows="2" required></textarea>
+        </label>
+        <label class="control-field">
+          <span>Code</span>
+          <textarea id="edit-code" rows="8" class="mono-input" required></textarea>
+        </label>
+        <label class="control-field">
+          <span>Aperçu HTML/CSS (optionnel)</span>
+          <textarea id="edit-preview" rows="5" class="mono-input"></textarea>
+        </label>
+        <div class="manage-actions">
+          <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+          <button type="button" id="edit-cancel" class="btn btn-secondary">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ===================================================================
+       MODALE 2 : PALETTE DE COMMANDES (Ctrl+K)
+  ==================================================================== -->
+  <dialog id="palette-modal" class="palette-modal">
+    <div class="palette-inner">
+      <div class="palette-search-row">
+        <input type="search" id="palette-input" class="palette-input" placeholder="Aller à une fiche, un outil, un prompt ou une action..." autocomplete="off">
+        <kbd>Échap</kbd>
+      </div>
+      <div id="palette-results" class="palette-results"></div>
+    </div>
+  </dialog>
+
+  <!-- ===================================================================
+       MODALE 3 : AIDE RACCOURCIS & COMMANDES ( ? )
+  ==================================================================== -->
+  <dialog id="shortcuts-modal" class="card-modal compact-modal">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <h2>Raccourcis &amp; Commandes</h2>
+        <button type="button" id="shortcuts-close" class="btn btn-secondary btn-small">Fermer</button>
+      </div>
+      <div id="shortcuts-modal-body" class="shortcuts-table-wrap"></div>
+    </div>
+  </dialog>
+
+  <!-- ===================================================================
+       MODALE 4 : TOKEN D'ÉCRITURE (X-Auth-Token)
+  ==================================================================== -->
+  <dialog id="token-modal" class="card-modal compact-modal">
+    <form id="token-form" class="modal-inner">
+      <div class="modal-header">
+        <h2>Token d'écriture (X-Auth-Token)</h2>
+        <button type="button" id="token-close" class="btn btn-secondary btn-small">Fermer</button>
+      </div>
+      <p class="panel-desc">Nécessaire pour enregistrer des favoris, notes, couleurs, fiches ou lancer les scripts. Par défaut en local : <code>devwiki-local</code>.</p>
+      <label class="control-field">
+        <span>Token secret (stocké uniquement dans ce navigateur)</span>
+        <input type="password" id="token-input" class="mono-input" autocomplete="off" placeholder="devwiki-local">
+      </label>
+      <p id="token-status" class="status-note" aria-live="polite"></p>
+      <div class="manage-actions">
+        <button type="submit" class="btn btn-primary">Tester &amp; Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

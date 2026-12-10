@@ -1,0 +1,881 @@
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from collections import Counter, deque
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import download_fonts
+
+# =========================================================================
+# CONFIGURATION & CHEMINS
+# =========================================================================
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+PUBLIC_DIR = BASE_DIR / "public"
+BACKUPS_DIR = DATA_DIR / "backups"
+
+FICHES_PATH = DATA_DIR / "fiches.json"
+FICHES_NUIT_PATH = DATA_DIR / "fiches_nuit.json"
+COLORS_PATH = DATA_DIR / "colors.json"
+USER_DATA_PATH = DATA_DIR / "user_data.json"
+PROMPTS_PATH = DATA_DIR / "prompts.json"
+PROMPT_TXT_PATH = BASE_DIR / "prompt.txt"
+
+HOST = os.environ.get("WIKI_HOST", "127.0.0.1")  # Passer à 0.0.0.0 sur le NUC
+PORT = int(os.environ.get("WIKI_PORT", "8080"))
+AUTH_TOKEN = os.environ.get("WIKI_TOKEN", "devwiki-local")  # À changer sur le NUC
+
+MAX_PAYLOAD_DEFAULT = 128 * 1024       # 128 Ko pour les routes courantes
+MAX_PAYLOAD_IMPORT = 2 * 1024 * 1024   # 2 Mo max pour l'import de lots de fiches
+MAX_BACKUPS = 10
+
+ALLOWED_LANGS = {"html", "css", "js", "python", "json"}
+HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,78}$")
+
+# Liste blanche stricte des scripts exécutables depuis l'interface web
+SCRIPT_WHITELIST = {
+    "generate_fiches": {"file": "generate_fiches.py", "mode": "count", "max_count": 50},
+    "generate_nuit": {"file": "generate_nuit.py", "mode": "count", "max_count": 200},
+    "clean_fiches": {"file": "clean_fiches.py", "mode": "apply_flag", "flag": "--apply"},
+    "clean_nuit": {"file": "clean_nuit.py", "mode": "apply_flag", "flag": "--apply"},
+    "audit_nuit": {"file": "audit_nuit.py", "mode": "apply_flag", "flag": "--merge"},
+}
+
+DEFAULT_COLORS = [
+    {"id": "default-terracotta", "name": "Terracotta", "hex": "#C45B3B", "locked": True}
+]
+
+DEFAULT_USER_DATA = {
+    "theme": "light",
+    "activeAccent": "#C45B3B",
+    "favorites": [],
+    "notes": {},
+    "lmStudioUrl": "http://localhost:1235/v1/chat/completions",
+    "mobileCols": 2,
+}
+
+# Verrous et états en mémoire
+WRITE_LOCK = threading.Lock()
+CACHE_LOCK = threading.Lock()
+SCRIPT_LOCK = threading.Lock()
+
+cache_state = {
+    "mtime": 0.0,
+    "index": [],
+    "by_id": {},
+    "raw_list": [],
+}
+
+script_state = {
+    "running": False,
+    "script_id": None,
+    "process": None,
+    "return_code": None,
+    "started_at": None,
+    "finished_at": None,
+    "lines": deque(maxlen=1500),
+    "seq": 0,
+}
+
+
+# =========================================================================
+# UTILITAIRES FICHIERS, PROMPTS INITIAUX & CACHE RAM
+# =========================================================================
+def atomic_write_json(path: Path, data) -> None:
+    """Écriture JSON atomique (fichier temporaire puis os.replace)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp_path, path)
+
+
+def read_json(path: Path, fallback):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return fallback
+
+
+def build_initial_prompts() -> list[dict]:
+    """Importe intelligemment prompt.txt et ajoute des prompts dev prêts à l'emploi."""
+    # Lecture et nettoyage intelligent de prompt.txt (sans les commandes terminal de fin)
+    gen_content = ""
+    if PROMPT_TXT_PATH.exists():
+        raw_lines = PROMPT_TXT_PATH.read_text(encoding="utf-8").splitlines()
+        cleaned_lines = [
+            line for line in raw_lines
+            if not line.strip().startswith(("py -c ", "py server.py", "python server.py"))
+        ]
+        gen_content = "\n".join(cleaned_lines).strip()
+        gen_content = gen_content.replace("[COLLE ICI LA SORTIE DE LA COMMANDE PYTHON]", "{{EXISTING_IDS}}")
+        gen_content = gen_content.replace("exactement 20 nouvelles fiches", "exactement {{COUNT}} nouvelles fiches")
+        gen_content = gen_content.replace("Les 20 `id` créés", "Les {{COUNT}} `id` créés")
+        if "**Thèmes prioritaires pour ce lot :**" in gen_content and "{{THEMES}}" not in gen_content:
+            gen_content = gen_content.replace(
+                "**Thèmes prioritaires pour ce lot :**",
+                "**Thèmes prioritaires pour ce lot :** {{THEMES}}",
+            )
+
+    if not gen_content:
+        gen_content = (
+            "Tu es un générateur technique de fiches JSON pour dev-wiki (HTML, CSS, JS, Python, JSON).\n"
+            "Stack : 100 % natif, variables en anglais, commentaires en français.\n"
+            "IDs déjà existants à exclure : {{EXISTING_IDS}}\n"
+            "Mission : exactement {{COUNT}} nouvelles fiches.\n"
+            "Thèmes prioritaires : {{THEMES}}\n"
+            "Réponds uniquement avec un tableau JSON valide."
+        )
+
+    return [
+        {
+            "id": "prompt-gen-fiches",
+            "title": "Générer un lot de fiches dev-wiki (prompt.txt)",
+            "category": "dev-wiki",
+            "description": "Injecte automatiquement les IDs existants ({{EXISTING_IDS}}), le nombre ({{COUNT}}) et tes thèmes ({{THEMES}}).",
+            "content": gen_content,
+            "locked": True,
+        },
+        {
+            "id": "prompt-audit-fiche",
+            "title": "Auditer et corriger une fiche JSON",
+            "category": "dev-wiki",
+            "description": "Vérifie la syntaxe, la sécurité, la palette #F7F4EF/#EFEAE1/#22211F/#C45B3B et la qualité du code.",
+            "content": (
+                "Audite la fiche JSON dev-wiki ci-dessous selon ces critères stricts :\n"
+                "1. Code 100 % natif (zéro framework/librairie externe), variables en anglais, commentaires en français.\n"
+                "2. Syntaxe irréprochable et bonnes pratiques sécurité/accessibilité.\n"
+                "3. Si HTML/CSS : previewHtml autonome sans <script> ni URL externe, palette #F7F4EF, #EFEAE1, #22211F, #C45B3B.\n"
+                "4. Si JS/Python/JSON : previewHtml doit être \"\".\n"
+                "5. Intents en français naturel, minuscules, sans point d'interrogation.\n\n"
+                "Renvoie uniquement l'objet JSON corrigé, prêt à coller :\n"
+                "[COLLE LA FICHE ICI]"
+            ),
+            "locked": False,
+        },
+        {
+            "id": "prompt-code-review-secu",
+            "title": "Revue de code natif & cybersécurité",
+            "category": "Sécurité",
+            "description": "Audit rapide XSS, injection, permissions, effets de bord et lisibilité.",
+            "content": (
+                "Fais une revue critique (directe, sans blabla) du code ci-dessous.\n"
+                "Stack : natif sans framework. Focus :\n"
+                "- Failles de sécurité (XSS, injection, SSRF, path traversal, droits, données sensibles).\n"
+                "- Bugs subtils, fuites mémoire et effets de bord.\n"
+                "- Simplifications possibles sans ajouter de dépendances.\n\n"
+                "Code à auditer :\n"
+                "```\n[COLLE LE CODE ICI]\n```"
+            ),
+            "locked": False,
+        },
+        {
+            "id": "prompt-refactor-natif",
+            "title": "Refactoring propre & zéro dépendance",
+            "category": "Dev",
+            "description": "Nettoie et restructure un script HTML/CSS/JS ou Python en gardant les variables en anglais et commentaires en français.",
+            "content": (
+                "Refactorise le code ci-dessous pour le rendre plus clair, modulaire et performant :\n"
+                "- 100 % natif (aucune librairie externe).\n"
+                "- Noms de variables et fonctions en anglais, commentaires concis en français.\n"
+                "- Conserve exactement le comportement fonctionnel actuel.\n"
+                "- Liste en 3 lignes max les changements effectués.\n\n"
+                "Code source :\n"
+                "```\n[COLLE LE CODE ICI]\n```"
+            ),
+            "locked": False,
+        },
+    ]
+
+
+def ensure_data_files() -> None:
+    """Initialise les dossiers et fichiers JSON requis au démarrage."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
+    download_fonts.ensure_fonts_css()
+
+    if not FICHES_PATH.exists():
+        atomic_write_json(FICHES_PATH, [])
+    if not COLORS_PATH.exists():
+        atomic_write_json(COLORS_PATH, DEFAULT_COLORS)
+    if not USER_DATA_PATH.exists():
+        atomic_write_json(USER_DATA_PATH, DEFAULT_USER_DATA)
+    if not PROMPTS_PATH.exists():
+        atomic_write_json(PROMPTS_PATH, build_initial_prompts())
+
+
+def refresh_fiches_cache(force: bool = False) -> None:
+    """Recharge data/fiches.json en RAM uniquement si le fichier a changé sur disque."""
+    if not FICHES_PATH.exists():
+        return
+    try:
+        current_mtime = FICHES_PATH.stat().st_mtime
+    except OSError:
+        return
+
+    if not force and current_mtime == cache_state["mtime"]:
+        return
+
+    with CACHE_LOCK:
+        try:
+            current_mtime = FICHES_PATH.stat().st_mtime
+        except OSError:
+            return
+        if not force and current_mtime == cache_state["mtime"]:
+            return
+
+        raw_fiches = read_json(FICHES_PATH, [])
+        if not isinstance(raw_fiches, list):
+            raw_fiches = []
+
+        new_index = []
+        new_by_id = {}
+        for item in raw_fiches:
+            if not isinstance(item, dict):
+                continue
+            fid = str(item.get("id", "")).strip()
+            if not fid:
+                continue
+            new_by_id[fid] = item
+            new_index.append({
+                "id": fid,
+                "lang": str(item.get("lang", "")).lower(),
+                "title": str(item.get("title", "")),
+                "intents": item.get("intents", []) if isinstance(item.get("intents"), list) else [],
+                "summary": str(item.get("summary", "")),
+                "hasPreview": bool(str(item.get("previewHtml", "")).strip()),
+            })
+
+        cache_state["raw_list"] = raw_fiches
+        cache_state["index"] = new_index
+        cache_state["by_id"] = new_by_id
+        cache_state["mtime"] = current_mtime
+
+
+def sanitize_card(raw: dict) -> dict:
+    """Valide et normalise une fiche avant écriture dans fiches.json."""
+    if not isinstance(raw, dict):
+        raise ValueError("Format de fiche invalide.")
+
+    lang = str(raw.get("lang", "")).strip().lower()
+    if lang not in ALLOWED_LANGS:
+        raise ValueError(f"Langage invalide : '{lang}' (attendu : html, css, js, python, json).")
+
+    title = str(raw.get("title", "")).strip()[:160]
+    summary = str(raw.get("summary", "")).strip()[:600]
+    code = str(raw.get("code", "")).strip()
+    preview_html = str(raw.get("previewHtml", "")).strip()
+
+    raw_intents = raw.get("intents", [])
+    if isinstance(raw_intents, str):
+        intents = [s.strip() for s in raw_intents.split(",") if s.strip()]
+    elif isinstance(raw_intents, list):
+        intents = [str(s).strip() for s in raw_intents if str(s).strip()]
+    else:
+        intents = []
+    intents = [s[:120] for s in intents[:10]]
+
+    if not title or not summary or not code or not intents:
+        raise ValueError(f"Fiche incomplète ('{title or 'sans titre'}') : titre, intentions, résumé et code requis.")
+
+    # Nettoie ou génère un ID propre
+    raw_id = str(raw.get("id", "")).strip().lower()
+    if raw_id:
+        clean_id = re.sub(r"[^a-z0-9_-]+", "-", raw_id).strip("-")[:78]
+    else:
+        prefix = "py" if lang == "python" else lang
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40]
+        clean_id = f"{prefix}-{slug}-{secrets.token_hex(2)}"
+
+    if not clean_id:
+        clean_id = f"{lang}-{secrets.token_hex(4)}"
+
+    if lang in {"js", "python", "json"}:
+        preview_html = ""
+
+    return {
+        "id": clean_id,
+        "lang": lang,
+        "title": title,
+        "intents": intents,
+        "summary": summary,
+        "code": code,
+        "previewHtml": preview_html,
+    }
+
+
+def sanitize_user_data(data: dict) -> dict:
+    """Valide les préférences utilisateur synchronisées entre appareils."""
+    if not isinstance(data, dict):
+        raise ValueError("Objet user_data invalide.")
+
+    theme = str(data.get("theme", "light")).strip().lower()
+    if theme not in {"light", "dark"}:
+        theme = "light"
+
+    accent = str(data.get("activeAccent", "#C45B3B")).strip().upper()
+    if not HEX_RE.match(accent):
+        accent = "#C45B3B"
+
+    favorites = []
+    seen = set()
+    for fid in data.get("favorites", []):
+        if isinstance(fid, str) and fid.strip() and fid not in seen:
+            seen.add(fid)
+            favorites.append(fid.strip()[:80])
+            if len(favorites) >= 500:
+                break
+
+    notes = {}
+    raw_notes = data.get("notes", {})
+    if isinstance(raw_notes, dict):
+        for k, v in raw_notes.items():
+            if isinstance(k, str) and isinstance(v, str) and k.strip() and v.strip():
+                notes[k.strip()[:80]] = v[:3000]
+
+    lm_url = str(data.get("lmStudioUrl", DEFAULT_USER_DATA["lmStudioUrl"])).strip()
+    parsed_lm = urlparse(lm_url)
+    if parsed_lm.scheme not in {"http", "https"} or not parsed_lm.netloc:
+        lm_url = DEFAULT_USER_DATA["lmStudioUrl"]
+
+    mobile_cols = 1 if data.get("mobileCols") == 1 else 2
+
+    return {
+        "theme": theme,
+        "activeAccent": accent,
+        "favorites": favorites,
+        "notes": notes,
+        "lmStudioUrl": lm_url,
+        "mobileCols": mobile_cols,
+    }
+
+
+def list_backups() -> list[dict]:
+    """Liste les sauvegardes manuelles dans data/backups/."""
+    BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
+    items = []
+    for path in sorted(BACKUPS_DIR.glob("fiches-*.json"), reverse=True):
+        try:
+            st = path.stat()
+            items.append({
+                "name": path.name,
+                "sizeKb": round(st.st_size / 1024, 1),
+                "createdAt": datetime.fromtimestamp(st.st_mtime).strftime("%d/%m/%Y %H:%M:%S"),
+            })
+        except OSError:
+            continue
+    return items
+
+
+def create_backup() -> dict:
+    """Crée une sauvegarde horodatée de data/fiches.json avec rotation (max 10)."""
+    BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    dest = BACKUPS_DIR / f"fiches-{stamp}.json"
+    with WRITE_LOCK:
+        shutil.copy2(FICHES_PATH, dest)
+        existing = sorted(BACKUPS_DIR.glob("fiches-*.json"), reverse=True)
+        for old_file in existing[MAX_BACKUPS:]:
+            try:
+                old_file.unlink()
+            except OSError:
+                pass
+    st = dest.stat()
+    return {
+        "name": dest.name,
+        "sizeKb": round(st.st_size / 1024, 1),
+        "createdAt": datetime.fromtimestamp(st.st_mtime).strftime("%d/%m/%Y %H:%M:%S"),
+    }
+
+
+# =========================================================================
+# EXÉCUTION CONTRÔLÉE DES SCRIPTS PYTHON & LOGS EN DIRECT
+# =========================================================================
+def append_script_log(line: str) -> None:
+    script_state["seq"] += 1
+    script_state["lines"].append((script_state["seq"], line))
+
+
+def _stream_process_output(proc: subprocess.Popen, script_id: str) -> None:
+    try:
+        assert proc.stdout is not None
+        for raw_line in proc.stdout:
+            with SCRIPT_LOCK:
+                append_script_log(raw_line.rstrip("\r\n"))
+    except Exception as err:
+        with SCRIPT_LOCK:
+            append_script_log(f"[ERREUR LECTURE LOGS] {err}")
+    finally:
+        ret = proc.wait()
+        with SCRIPT_LOCK:
+            script_state["running"] = False
+            script_state["process"] = None
+            script_state["return_code"] = ret
+            script_state["finished_at"] = datetime.now().strftime("%H:%M:%S")
+            append_script_log(f"--- Fin de {script_id} (code {ret}) ---")
+        # Recharge automatiquement le cache si le script a modifié fiches.json
+        refresh_fiches_cache(force=True)
+
+
+def start_whitelisted_script(script_id: str, count: int | None, apply_flag: bool, lm_url: str | None) -> tuple[bool, str]:
+    spec = SCRIPT_WHITELIST.get(script_id)
+    if not spec:
+        return False, "Script non autorisé."
+
+    script_path = (BASE_DIR / spec["file"]).resolve()
+    if not script_path.is_file() or script_path.parent != BASE_DIR:
+        return False, f"Fichier script introuvable : {spec['file']}"
+
+    cmd = [sys.executable, "-u", str(script_path)]
+    if spec["mode"] == "count":
+        safe_count = max(1, min(int(count or 10), spec["max_count"]))
+        cmd.append(str(safe_count))
+    elif spec["mode"] == "apply_flag" and apply_flag:
+        cmd.append(spec["flag"])
+
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    if lm_url:
+        parsed = urlparse(lm_url.strip())
+        if parsed.scheme in {"http", "https"} and parsed.netloc:
+            env["LM_STUDIO_URL"] = lm_url.strip()
+
+    with SCRIPT_LOCK:
+        if script_state["running"]:
+            return False, f"Un script est déjà en cours ({script_state['script_id']})."
+
+        script_state["lines"].clear()
+        script_state["running"] = True
+        script_state["script_id"] = script_id
+        script_state["return_code"] = None
+        script_state["started_at"] = datetime.now().strftime("%H:%M:%S")
+        script_state["finished_at"] = None
+
+        mode_label = " ".join(cmd[3:]) if len(cmd) > 3 else "défaut (dry-run)"
+        append_script_log(f"--- Lancement : {spec['file']} ({mode_label}) ---")
+
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                cwd=str(BASE_DIR),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=env,
+            )
+            script_state["process"] = proc
+        except OSError as err:
+            script_state["running"] = False
+            script_state["return_code"] = -1
+            append_script_log(f"[ERREUR LANCEMENT] {err}")
+            return False, f"Impossible de lancer le script : {err}"
+
+    thread = threading.Thread(target=_stream_process_output, args=(proc, script_id), daemon=True)
+    thread.start()
+    return True, f"Script {spec['file']} lancé."
+
+
+def stop_running_script() -> tuple[bool, str]:
+    with SCRIPT_LOCK:
+        proc = script_state["process"]
+        if not script_state["running"] or proc is None:
+            return False, "Aucun script en cours d'exécution."
+        append_script_log("[STOP] Demande d'arrêt reçue...")
+        try:
+            proc.terminate()
+        except OSError:
+            pass
+    return True, "Signal d'arrêt envoyé."
+
+
+# =========================================================================
+# SERVEUR HTTP MULTI-THREAD
+# =========================================================================
+class WikiHandler(BaseHTTPRequestHandler):
+    def log_message(self, format_str, *args):
+        # Logs console concis et lisibles
+        now = datetime.now().strftime("%H:%M:%S")
+        print(f"[{now}] {self.address_string()} - {format_str % args}")
+
+    def send_bytes(self, status: int, content_type: str, body: bytes, cache_control: str, extra_headers: dict | None = None):
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", cache_control)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
+    def send_json(self, status: int, payload) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_bytes(status, "application/json; charset=utf-8", body, "no-store")
+
+    def read_json_body(self, max_bytes: int = MAX_PAYLOAD_DEFAULT):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return None, "En-tête Content-Length invalide."
+        if length <= 0 or length > max_bytes:
+            return None, f"Taille de requête invalide (max {max_bytes // 1024} Ko)."
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw.decode("utf-8")), None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return None, "JSON invalide."
+
+    def check_auth(self) -> bool:
+        token = self.headers.get("X-Auth-Token", "")
+        if not secrets.compare_digest(token, AUTH_TOKEN):
+            self.send_json(401, {"error": "Token invalide ou manquant. Clique sur 'Clé' en haut à droite."})
+            return False
+        return True
+
+    def serve_static(self, req_path: str) -> None:
+        """Sert strictement les fichiers autorisés dans public/."""
+        rel = "index.html" if req_path == "/" else req_path.lstrip("/")
+        root_allowed = {"index.html", "style.css", "app.js", "fonts.css", "manifest.json", "icon.svg"}
+
+        is_allowed = (
+            rel in root_allowed
+            or (rel.startswith("js/") and rel.endswith(".js") and rel.count("/") == 1)
+            or (rel.startswith("fonts/") and rel.endswith(".woff2") and rel.count("/") == 1)
+        )
+        if not is_allowed:
+            return self.send_json(403, {"error": "Accès refusé."})
+
+        target = (PUBLIC_DIR / rel).resolve()
+        if not target.is_relative_to(PUBLIC_DIR.resolve()) or not target.is_file():
+            return self.send_json(404, {"error": "Fichier introuvable."})
+
+        ext = target.suffix.lower()
+        mime_map = {
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".json": "application/manifest+json; charset=utf-8",
+            ".svg": "image/svg+xml",
+            ".woff2": "font/woff2",
+        }
+        content_type = mime_map.get(ext) or mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        cache_ctrl = "public, max-age=604800" if ext == ".woff2" else "no-cache"
+
+        try:
+            data = target.read_bytes()
+        except OSError:
+            return self.send_json(500, {"error": "Erreur de lecture fichier."})
+
+        self.send_bytes(200, content_type, data, cache_ctrl)
+
+    # ---------------------------------------------------------------------
+    # GET
+    # ---------------------------------------------------------------------
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+
+        if path == "/api/index":
+            refresh_fiches_cache()
+            return self.send_json(200, cache_state["index"])
+
+        if path == "/api/fiche":
+            refresh_fiches_cache()
+            fid = parse_qs(parsed.query).get("id", [""])[0]
+            fiche = cache_state["by_id"].get(fid)
+            if not fiche:
+                return self.send_json(404, {"error": "Fiche introuvable."})
+            return self.send_json(200, fiche)
+
+        if path == "/api/export":
+            refresh_fiches_cache()
+            body = json.dumps(cache_state["raw_list"], ensure_ascii=False, indent=2).encode("utf-8")
+            date_str = datetime.now().strftime("%Y-%m-%d")
+            return self.send_bytes(
+                200,
+                "application/json; charset=utf-8",
+                body,
+                "no-store",
+                extra_headers={"Content-Disposition": f'attachment; filename="fiches-dev-wiki-{date_str}.json"'},
+            )
+
+        if path == "/api/stats":
+            refresh_fiches_cache()
+            by_lang = Counter(item["lang"] for item in cache_state["index"])
+            with_preview = sum(1 for item in cache_state["index"] if item["hasPreview"])
+            nuit_data = read_json(FICHES_NUIT_PATH, [])
+            nuit_count = len(nuit_data) if isinstance(nuit_data, list) else 0
+            return self.send_json(200, {
+                "total": len(cache_state["index"]),
+                "byLang": dict(by_lang),
+                "withPreview": with_preview,
+                "nuitCount": nuit_count,
+                "backupsCount": len(list_backups()),
+                "fontsCount": len(download_fonts.list_installed_fonts()),
+                "scriptRunning": script_state["running"],
+            })
+
+        if path == "/api/colors":
+            return self.send_json(200, read_json(COLORS_PATH, DEFAULT_COLORS))
+
+        if path == "/api/user-data":
+            raw = read_json(USER_DATA_PATH, DEFAULT_USER_DATA)
+            merged = {**DEFAULT_USER_DATA, **(raw if isinstance(raw, dict) else {})}
+            return self.send_json(200, merged)
+
+        if path == "/api/prompts":
+            return self.send_json(200, read_json(PROMPTS_PATH, []))
+
+        if path == "/api/backups":
+            return self.send_json(200, list_backups())
+
+        if path == "/api/fonts":
+            return self.send_json(200, download_fonts.list_installed_fonts())
+
+        if path == "/api/scripts/status":
+            since_raw = parse_qs(parsed.query).get("since", ["0"])[0]
+            since = int(since_raw) if since_raw.isdigit() else 0
+            with SCRIPT_LOCK:
+                new_lines = [text for seq, text in script_state["lines"] if seq > since]
+                payload = {
+                    "running": script_state["running"],
+                    "scriptId": script_state["script_id"],
+                    "returnCode": script_state["return_code"],
+                    "startedAt": script_state["started_at"],
+                    "finishedAt": script_state["finished_at"],
+                    "nextOffset": script_state["seq"],
+                    "lines": new_lines,
+                }
+            return self.send_json(200, payload)
+
+        return self.serve_static(path)
+
+    # ---------------------------------------------------------------------
+    # POST (toutes les écritures / exécutions exigent X-Auth-Token)
+    # ---------------------------------------------------------------------
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+
+        if not self.check_auth():
+            return
+
+        if path == "/api/auth/check":
+            return self.send_json(200, {"ok": True})
+
+        if path == "/api/backups/create":
+            info = create_backup()
+            return self.send_json(200, {"ok": True, "backup": info, "backups": list_backups()})
+
+        if path == "/api/scripts/stop":
+            ok, msg = stop_running_script()
+            return self.send_json(200 if ok else 400, {"ok": ok, "message": msg})
+
+        max_bytes = MAX_PAYLOAD_IMPORT if path == "/api/cards/add" else MAX_PAYLOAD_DEFAULT
+        data, err = self.read_json_body(max_bytes=max_bytes)
+        if err:
+            return self.send_json(400, {"error": err})
+
+        # --- Ajout d'une ou plusieurs fiches ---
+        if path == "/api/cards/add":
+            items = data if isinstance(data, list) else [data]
+            if not items or len(items) > 500:
+                return self.send_json(400, {"error": "Lot vide ou trop volumineux (max 500 fiches)."})
+            try:
+                sanitized = [sanitize_card(item) for item in items]
+            except ValueError as exc:
+                return self.send_json(400, {"error": str(exc)})
+
+            with WRITE_LOCK:
+                refresh_fiches_cache(force=True)
+                current = list(cache_state["raw_list"])
+                existing_ids = {str(c.get("id", "")) for c in current}
+                added = 0
+                skipped = 0
+                for card in sanitized:
+                    if card["id"] in existing_ids:
+                        skipped += 1
+                        continue
+                    current.append(card)
+                    existing_ids.add(card["id"])
+                    added += 1
+                atomic_write_json(FICHES_PATH, current)
+            refresh_fiches_cache(force=True)
+            return self.send_json(200, {"ok": True, "added": added, "skipped": skipped, "total": len(current)})
+
+        # --- Mise à jour d'une fiche existante ---
+        if path == "/api/fiche/update":
+            try:
+                updated = sanitize_card(data)
+            except ValueError as exc:
+                return self.send_json(400, {"error": str(exc)})
+
+            with WRITE_LOCK:
+                refresh_fiches_cache(force=True)
+                current = list(cache_state["raw_list"])
+                found = False
+                for idx, item in enumerate(current):
+                    if str(item.get("id", "")) == updated["id"]:
+                        current[idx] = updated
+                        found = True
+                        break
+                if not found:
+                    return self.send_json(404, {"error": "Fiche introuvable."})
+                atomic_write_json(FICHES_PATH, current)
+            refresh_fiches_cache(force=True)
+            return self.send_json(200, {"ok": True, "fiche": updated})
+
+        # --- Suppression d'une fiche ---
+        if path == "/api/fiche/delete":
+            fid = str(data.get("id", "")).strip() if isinstance(data, dict) else ""
+            if not fid:
+                return self.send_json(400, {"error": "ID de fiche requis."})
+
+            with WRITE_LOCK:
+                refresh_fiches_cache(force=True)
+                current = list(cache_state["raw_list"])
+                new_list = [c for c in current if str(c.get("id", "")) != fid]
+                if len(new_list) == len(current):
+                    return self.send_json(404, {"error": "Fiche introuvable."})
+                atomic_write_json(FICHES_PATH, new_list)
+            refresh_fiches_cache(force=True)
+            return self.send_json(200, {"ok": True, "total": len(new_list)})
+
+        # --- Couleurs favorites ---
+        if path == "/api/colors":
+            if not isinstance(data, list) or len(data) > 120:
+                return self.send_json(400, {"error": "Liste de couleurs invalide."})
+            cleaned = []
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                hex_val = str(item.get("hex", "")).strip().upper()
+                name = str(item.get("name", "")).strip()[:40]
+                cid = str(item.get("id", "")).strip()[:50]
+                if not HEX_RE.match(hex_val) or not name or not cid:
+                    return self.send_json(400, {"error": "Format de couleur invalide."})
+                cleaned.append({
+                    "id": cid,
+                    "name": name,
+                    "hex": hex_val,
+                    "locked": bool(item.get("locked", False)),
+                })
+            with WRITE_LOCK:
+                atomic_write_json(COLORS_PATH, cleaned)
+            return self.send_json(200, {"ok": True, "colors": cleaned})
+
+        # --- Données utilisateur synchronisées ---
+        if path == "/api/user-data":
+            try:
+                payload = sanitize_user_data(data)
+            except ValueError as exc:
+                return self.send_json(400, {"error": str(exc)})
+            with WRITE_LOCK:
+                atomic_write_json(USER_DATA_PATH, payload)
+            return self.send_json(200, {"ok": True, "userData": payload})
+
+        # --- Prompts personnalisés ---
+        if path == "/api/prompts":
+            if not isinstance(data, list) or len(data) > 100:
+                return self.send_json(400, {"error": "Liste de prompts invalide."})
+            cleaned = []
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                pid = str(item.get("id", "")).strip()[:60]
+                title = str(item.get("title", "")).strip()[:100]
+                category = str(item.get("category", "Général")).strip()[:40] or "Général"
+                description = str(item.get("description", "")).strip()[:240]
+                content = str(item.get("content", "")).strip()[:25000]
+                if not pid or not title or not content:
+                    return self.send_json(400, {"error": "Chaque prompt doit avoir un id, un titre et un contenu."})
+                cleaned.append({
+                    "id": pid,
+                    "title": title,
+                    "category": category,
+                    "description": description,
+                    "content": content,
+                    "locked": bool(item.get("locked", False)),
+                })
+            with WRITE_LOCK:
+                atomic_write_json(PROMPTS_PATH, cleaned)
+            return self.send_json(200, {"ok": True, "prompts": cleaned})
+
+        # --- Installation d'une police Google Fonts en local ---
+        if path == "/api/fonts/install":
+            if not isinstance(data, dict):
+                return self.send_json(400, {"error": "Payload police invalide."})
+            query = str(data.get("query", "")).strip()
+            raw_weights = data.get("weights", [400, 600, 700])
+            if isinstance(raw_weights, str):
+                weights = [int(w.strip()) for w in raw_weights.split(",") if w.strip().isdigit()]
+            elif isinstance(raw_weights, list):
+                weights = [int(w) for w in raw_weights if str(w).isdigit()]
+            else:
+                weights = [400, 600, 700]
+
+            try:
+                with WRITE_LOCK:
+                    installed = download_fonts.install_google_font(query, weights)
+                    all_fonts = download_fonts.list_installed_fonts()
+                return self.send_json(200, {"ok": True, "installed": installed, "fonts": all_fonts})
+            except Exception as exc:
+                return self.send_json(400, {"error": str(exc)})
+
+        # --- Suppression d'une police locale ---
+        if path == "/api/fonts/delete":
+            slug = str(data.get("slug", "")).strip() if isinstance(data, dict) else ""
+            if not ID_RE.match(slug):
+                return self.send_json(400, {"error": "Identifiant de police invalide."})
+            with WRITE_LOCK:
+                removed = download_fonts.delete_font_family(slug)
+                all_fonts = download_fonts.list_installed_fonts()
+            if not removed:
+                return self.send_json(404, {"error": "Police introuvable."})
+            return self.send_json(200, {"ok": True, "fonts": all_fonts})
+
+        # --- Lancement d'un script Python autorisé ---
+        if path == "/api/scripts/run":
+            if not isinstance(data, dict):
+                return self.send_json(400, {"error": "Payload script invalide."})
+            script_id = str(data.get("scriptId", "")).strip()
+            count = data.get("count")
+            apply_flag = bool(data.get("apply", False))
+            lm_url = str(data.get("lmStudioUrl", "")).strip() or None
+
+            ok, msg = start_whitelisted_script(script_id, count, apply_flag, lm_url)
+            return self.send_json(200 if ok else 400, {"ok": ok, "message": msg})
+
+        return self.send_json(404, {"error": "Route POST inconnue."})
+
+
+if __name__ == "__main__":
+    ensure_data_files()
+    refresh_fiches_cache(force=True)
+    server = ThreadingHTTPServer((HOST, PORT), WikiHandler)
+    print(f"dev-wiki actif sur http://{HOST}:{PORT} ({len(cache_state['index'])} fiches indexées)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nArrêt propre du serveur.")
+        stop_running_script()
+        server.server_close()

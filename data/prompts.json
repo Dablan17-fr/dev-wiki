@@ -1,0 +1,34 @@
+[
+  {
+    "id": "prompt-gen-fiches",
+    "title": "Générer un lot de fiches dev-wiki (prompt.txt)",
+    "category": "dev-wiki",
+    "description": "Injecte automatiquement les IDs existants ({{EXISTING_IDS}}), le nombre ({{COUNT}}) et tes thèmes ({{THEMES}}).",
+    "content": "Tu es un générateur technique de fiches de référence pour « dev-wiki » (HTML, CSS, JS, Python, JSON).\n\n### 1. Règles strictes\n- **Public :** lycéen avec de bonnes bases (concret, pratique, zéro blabla).\n- **Stack :** 100 % natif (HTML5, CSS3, Vanilla JS, Python 3 standard, JSON). Zéro framework ou bibliothèque externe.\n- **Code :** variables/fonctions en anglais, commentaires en français.\n- **Anti-doublon :** interdiction absolue de recréer un sujet ou un `id` déjà présent dans cette liste :\n  `{{EXISTING_IDS}}`\n\n### 2. Mission : exactement {{COUNT}} nouvelles fiches\n- **Répartition :** 4 HTML, 4 CSS, 4 JavaScript, 4 Python, 4 JSON.\n- **Thèmes prioritaires pour ce lot :** {{THEMES}}\n\n### 3. Format de sortie\nUn seul bloc ```json contenant un tableau `[...]` strictement valide, prêt à importer.\nChaque objet a exactement ces 7 clés :\n- `\"id\"` : minuscules avec tirets, préfixé (`html-`, `css-`, `js-`, `py-`, `json-`).\n- `\"lang\"` : uniquement `\"html\"`, `\"css\"`, `\"js\"`, `\"python\"` ou `\"json\"`.\n- `\"title\"` : titre court en français.\n- `\"intents\"` : 4 à 6 phrases naturelles de recherche.\n- `\"summary\"` : 1 à 2 phrases concises.\n- `\"code\"` : exemple minimal réutilisable (`\\n` échappés).\n- `\"previewHtml\"` :\n  - **HTML / CSS :** rendu autonome sobre (`#F7F4EF`, `#EFEAE1`, `#C45B3B`, `#22211F`), zéro `<script>`, zéro `onclick`, zéro bouton `type=\"submit\"` (bloqué par `sandbox=\"\"`).\n  - **JS / Python / JSON :** `\"\"`.\n\n### 4. Rapport ultra-court (OBLIGATOIRE après le JSON)\nUn bloc Markdown de 10 lignes max avec uniquement :\n- Les {{COUNT}} `id` créés sur une seule ligne séparés par des virgules.\n- 4 thèmes courts non encore couverts pour le prochain lot.\n\nCommence directement par le bloc JSON, sans intro ni conclusion.",
+    "locked": true
+  },
+  {
+    "id": "prompt-audit-fiche",
+    "title": "Auditer et corriger une fiche JSON",
+    "category": "dev-wiki",
+    "description": "Vérifie la syntaxe, la sécurité, la palette #F7F4EF/#EFEAE1/#22211F/#C45B3B et la qualité du code.",
+    "content": "Audite la fiche JSON dev-wiki ci-dessous selon ces critères stricts :\n1. Code 100 % natif (zéro framework/librairie externe), variables en anglais, commentaires en français.\n2. Syntaxe irréprochable et bonnes pratiques sécurité/accessibilité.\n3. Si HTML/CSS : previewHtml autonome sans <script> ni URL externe, palette #F7F4EF, #EFEAE1, #22211F, #C45B3B.\n4. Si JS/Python/JSON : previewHtml doit être \"\".\n5. Intents en français naturel, minuscules, sans point d'interrogation.\n\nRenvoie uniquement l'objet JSON corrigé, prêt à coller :\n[COLLE LA FICHE ICI]",
+    "locked": false
+  },
+  {
+    "id": "prompt-code-review-secu",
+    "title": "Revue de code natif & cybersécurité",
+    "category": "Sécurité",
+    "description": "Audit rapide XSS, injection, permissions, effets de bord et lisibilité.",
+    "content": "Fais une revue critique (directe, sans blabla) du code ci-dessous.\nStack : natif sans framework. Focus :\n- Failles de sécurité (XSS, injection, SSRF, path traversal, droits, données sensibles).\n- Bugs subtils, fuites mémoire et effets de bord.\n- Simplifications possibles sans ajouter de dépendances.\n\nCode à auditer :\n```\n[COLLE LE CODE ICI]\n```",
+    "locked": false
+  },
+  {
+    "id": "prompt-refactor-natif",
+    "title": "Refactoring propre & zéro dépendance",
+    "category": "Dev",
+    "description": "Nettoie et restructure un script HTML/CSS/JS ou Python en gardant les variables en anglais et commentaires en français.",
+    "content": "Refactorise le code ci-dessous pour le rendre plus clair, modulaire et performant :\n- 100 % natif (aucune librairie externe).\n- Noms de variables et fonctions en anglais, commentaires concis en français.\n- Conserve exactement le comportement fonctionnel actuel.\n- Liste en 3 lignes max les changements effectués.\n\nCode source :\n```\n[COLLE LE CODE ICI]\n```",
+    "locked": false
+  }
+]

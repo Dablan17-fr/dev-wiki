@@ -1,0 +1,14 @@
+# Secrets et config locale (NE JAMAIS COMMIT)
+.env
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Sauvegardes lourdes et temporaires
+*.tmp
+*.bak
+data/backups/
+
+# Données locales optionnelles (décommente si tu veux garder tes notes/favoris hors Git)
+# data/user_data.json

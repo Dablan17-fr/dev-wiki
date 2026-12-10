@@ -1,0 +1,8 @@
+{
+  "theme": "light",
+  "activeAccent": "#C45B3B",
+  "favorites": [],
+  "notes": {},
+  "lmStudioUrl": "http://localhost:1235/v1/chat/completions",
+  "mobileCols": 2
+}

@@ -1,0 +1,20 @@
+{
+  "name": "dev-wiki — Boîte à outils développeur",
+  "short_name": "dev-wiki",
+  "description": "Base de fiches techniques, ateliers CSS, nuancier WCAG et outils dev 100 % natifs.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F4EF",
+  "theme_color": "#C45B3B",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
