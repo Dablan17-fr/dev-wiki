@@ -407,13 +407,17 @@ export function initCards({ onDataChanged } = {}) {
     sandboxWrap.hidden = true;
     sandboxToggle.textContent = 'Tester en live';
 
-    // Aperçu iframe unique sandbox="" + bac à sable live HTML/CSS
+// Aperçu iframe unique sandbox="" + bac à sable live HTML/CSS
     const rawPreview = String(fiche.previewHtml || '').trim();
     if (rawPreview) {
       previewWrap.hidden = false;
       sandboxToggle.hidden = false;
-      previewFrame.srcdoc = buildSandboxDocument(rawPreview);
       sandboxInput.value = rawPreview;
+      // Force le chargement après affichage du <dialog> (évite l'iframe blanche après Échap)
+      previewFrame.removeAttribute('srcdoc');
+      requestAnimationFrame(() => {
+        previewFrame.srcdoc = buildSandboxDocument(rawPreview);
+      });
     } else {
       previewWrap.hidden = true;
       sandboxToggle.hidden = true;
@@ -441,8 +445,8 @@ export function initCards({ onDataChanged } = {}) {
     }
 
     saveRecentId(fiche.id);
-    renderModalContent(fiche);
     if (!modal.open) modal.showModal();
+    renderModalContent(fiche);
   };
 
   async function loadIndex(clearCache = false) {
@@ -457,11 +461,13 @@ export function initCards({ onDataChanged } = {}) {
     }
   }
 
-  // --- Événements recherche & filtres ---
-  searchInput?.addEventListener('input', () => {
-    viewState.query = searchInput.value;
-    clearBtn.hidden = viewState.query.trim().length === 0;
-    renderCards(true);
+// --- Événements de la modale ---
+  modalClose?.addEventListener('click', () => modal.close());
+  modal?.addEventListener('close', () => {
+    previewFrame.removeAttribute('srcdoc');
+  });
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) modal.close();
   });
 
   clearBtn?.addEventListener('click', () => {
