@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import getpass
+import hashlib
+from http.cookies import SimpleCookie
 import mimetypes
 import os
 import re
@@ -33,9 +36,34 @@ USER_DATA_PATH = DATA_DIR / "user_data.json"
 PROMPTS_PATH = DATA_DIR / "prompts.json"
 PROMPT_TXT_PATH = BASE_DIR / "prompt.txt"
 
+ENV_PATH = BASE_DIR / ".env"
+SESSIONS_PATH = DATA_DIR / "sessions.json"
+
+
+def load_dotenv(path: Path) -> None:
+    """Charge les variables d'environnement depuis .env s'il existe."""
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+load_dotenv(ENV_PATH)
+
 HOST = os.environ.get("WIKI_HOST", "127.0.0.1")  # Passer à 0.0.0.0 sur le NUC
 PORT = int(os.environ.get("WIKI_PORT", "8080"))
-AUTH_TOKEN = os.environ.get("WIKI_TOKEN", "devwiki-local")  # À changer sur le NUC
+AUTH_TOKEN = os.environ.get("WIKI_TOKEN", "devwiki-local")
+PASSWORD_HASH = os.environ.get("WIKI_PASSWORD_HASH", "").strip()
+
+SESSION_COOKIE = "devwiki_session"
+SESSION_TTL_SEC = 30 * 24 * 3600  # 30 jours
+PBKDF2_ITERS = 600_000
+MAX_LOGIN_ATTEMPTS = 5
+LOGIN_WINDOW_SEC = 300            # 5 minutes À changer sur le NUC
 
 MAX_PAYLOAD_DEFAULT = 128 * 1024       # 128 Ko pour les routes courantes
 MAX_PAYLOAD_IMPORT = 2 * 1024 * 1024   # 2 Mo max pour l'import de lots de fiches
@@ -90,6 +118,136 @@ script_state = {
     "seq": 0,
 }
 
+AUTH_LOCK = threading.Lock()
+sessions_cache: dict[str, dict] = {}
+login_attempts: dict[str, list[float]] = {}
+
+
+def hash_password(password: str) -> str:
+    """Hache un mot de passe en PBKDF2-HMAC-SHA256 avec sel aléatoire."""
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), PBKDF2_ITERS)
+    return f"pbkdf2_sha256${PBKDF2_ITERS}${salt}${dk.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    """Vérifie un mot de passe en temps constant."""
+    try:
+        algo, iters_str, salt, expected_hex = stored.split("$", 3)
+        if algo != "pbkdf2_sha256":
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), int(iters_str))
+        return secrets.compare_digest(dk.hex(), expected_hex)
+    except (ValueError, TypeError):
+        return False
+
+
+def cli_set_password() -> None:
+    """Assistant terminal pour définir ou changer le mot de passe dans .env."""
+    pwd1 = getpass.getpass("Nouveau mot de passe (min 6 car.) : ")
+    if len(pwd1) < 6:
+        print("[ERREUR] Mot de passe trop court (minimum 6 caractères).")
+        sys.exit(1)
+    pwd2 = getpass.getpass("Confirme le mot de passe : ")
+    if not secrets.compare_digest(pwd1, pwd2):
+        print("[ERREUR] Les mots de passe ne correspondent pas.")
+        sys.exit(1)
+
+    hashed = hash_password(pwd1)
+    lines = ENV_PATH.read_text(encoding="utf-8").splitlines() if ENV_PATH.exists() else []
+    updated = False
+    new_lines = []
+    for line in lines:
+        if line.strip().startswith("WIKI_PASSWORD_HASH="):
+            new_lines.append(f"WIKI_PASSWORD_HASH={hashed}")
+            updated = True
+        else:
+            new_lines.append(line)
+    if not updated:
+        new_lines.append(f"WIKI_PASSWORD_HASH={hashed}")
+
+    tmp = ENV_PATH.with_suffix(".env.tmp")
+    tmp.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    os.replace(tmp, ENV_PATH)
+    print(f"[OK] Mot de passe haché enregistré dans {ENV_PATH} (ignoré par Git).")
+
+
+def load_sessions() -> None:
+    """Charge les sessions actives non expirées depuis data/sessions.json."""
+    now = time.time()
+    raw = read_json(SESSIONS_PATH, {})
+    if not isinstance(raw, dict):
+        return
+    with AUTH_LOCK:
+        sessions_cache.clear()
+        for k, v in raw.items():
+            if isinstance(v, dict) and float(v.get("exp", 0)) > now:
+                sessions_cache[k] = v
+
+
+def save_sessions() -> None:
+    atomic_write_json(SESSIONS_PATH, sessions_cache)
+
+
+def create_session() -> tuple[str, str]:
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    csrf_token = secrets.token_urlsafe(24)
+    now = time.time()
+    with AUTH_LOCK:
+        for k in [k for k, v in sessions_cache.items() if float(v.get("exp", 0)) <= now]:
+            del sessions_cache[k]
+        sessions_cache[token_hash] = {"csrf": csrf_token, "exp": now + SESSION_TTL_SEC}
+        save_sessions()
+    return raw_token, csrf_token
+
+
+def get_session_by_cookie(cookie_header: str) -> tuple[str | None, dict | None]:
+    if not cookie_header:
+        return None, None
+    jar = SimpleCookie()
+    try:
+        jar.load(cookie_header)
+    except Exception:
+        return None, None
+    morsel = jar.get(SESSION_COOKIE)
+    if not morsel or not morsel.value:
+        return None, None
+    token_hash = hashlib.sha256(morsel.value.encode("utf-8")).hexdigest()
+    now = time.time()
+    with AUTH_LOCK:
+        sess = sessions_cache.get(token_hash)
+        if not sess or float(sess.get("exp", 0)) <= now:
+            if token_hash in sessions_cache:
+                del sessions_cache[token_hash]
+                save_sessions()
+            return None, None
+        return token_hash, sess
+
+
+def delete_session(token_hash: str | None) -> None:
+    if not token_hash:
+        return
+    with AUTH_LOCK:
+        if token_hash in sessions_cache:
+            del sessions_cache[token_hash]
+            save_sessions()
+
+
+def is_rate_limited(ip: str) -> bool:
+    now = time.time()
+    with AUTH_LOCK:
+        recent = [t for t in login_attempts.get(ip, []) if now - t < LOGIN_WINDOW_SEC]
+        login_attempts[ip] = recent
+        return len(recent) >= MAX_LOGIN_ATTEMPTS
+
+
+def record_failed_login(ip: str) -> None:
+    now = time.time()
+    with AUTH_LOCK:
+        recent = [t for t in login_attempts.get(ip, []) if now - t < LOGIN_WINDOW_SEC]
+        recent.append(now)
+        login_attempts[ip] = recent
 
 # =========================================================================
 # UTILITAIRES FICHIERS, PROMPTS INITIAUX & CACHE RAM
@@ -544,18 +702,38 @@ class WikiHandler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError):
             return None, "JSON invalide."
 
+    def require_read_auth(self, is_api: bool) -> bool:
+        if not PASSWORD_HASH:
+            return True
+        _, sess = get_session_by_cookie(self.headers.get("Cookie", ""))
+        if sess:
+            return True
+        if is_api:
+            self.send_json(401, {"error": "Session expirée. Reconnecte-toi."})
+        else:
+            self.send_response(302)
+            self.send_header("Location", "/login")
+            self.end_headers()
+        return False
+
     def check_auth(self) -> bool:
+        if PASSWORD_HASH:
+            _, sess = get_session_by_cookie(self.headers.get("Cookie", ""))
+            csrf = self.headers.get("X-CSRF-Token", "")
+            if not sess or not secrets.compare_digest(csrf, str(sess.get("csrf", ""))):
+                self.send_json(401, {"error": "Session expirée ou jeton CSRF invalide."})
+                return False
+            return True
         token = self.headers.get("X-Auth-Token", "")
         if not secrets.compare_digest(token, AUTH_TOKEN):
-            self.send_json(401, {"error": "Token invalide ou manquant. Clique sur 'Clé' en haut à droite."})
+            self.send_json(401, {"error": "Token invalide ou manquant."})
             return False
         return True
 
     def serve_static(self, req_path: str) -> None:
         """Sert strictement les fichiers autorisés dans public/."""
         rel = "index.html" if req_path == "/" else req_path.lstrip("/")
-        root_allowed = {"index.html", "style.css", "app.js", "fonts.css", "manifest.json", "icon.svg"}
-
+        root_allowed = {"index.html", "login.html", "style.css", "app.js", "fonts.css", "manifest.json", "icon.svg"}
         is_allowed = (
             rel in root_allowed
             or (rel.startswith("js/") and rel.endswith(".js") and rel.count("/") == 1)
@@ -593,6 +771,22 @@ class WikiHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
+
+        if path == "/login":
+            return self.serve_static("/login.html")
+
+        if path == "/api/auth/me":
+            _, sess = get_session_by_cookie(self.headers.get("Cookie", ""))
+            return self.send_json(200, {
+                "authEnabled": bool(PASSWORD_HASH),
+                "authenticated": (not PASSWORD_HASH) or bool(sess),
+                "csrfToken": sess["csrf"] if sess else "",
+            })
+
+        public_assets = {"/style.css", "/fonts.css", "/icon.svg", "/manifest.json"}
+        is_public = path in public_assets or (path.startswith("/fonts/") and path.endswith(".woff2"))
+        if not is_public and not self.require_read_auth(is_api=path.startswith("/api/")):
+            return
 
         if path == "/api/index":
             refresh_fiches_cache()
@@ -675,6 +869,29 @@ class WikiHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
+
+        if path == "/api/auth/login":
+            client_ip = self.client_address[0]
+            if is_rate_limited(client_ip):
+                return self.send_json(429, {"error": "Trop de tentatives. Réessaie dans 5 minutes."})
+            body, err = self.read_json_body(max_bytes=4096)
+            if err or not isinstance(body, dict):
+                return self.send_json(400, {"error": "Requête invalide."})
+            pwd = str(body.get("password", ""))
+            if not PASSWORD_HASH or not verify_password(pwd, PASSWORD_HASH):
+                record_failed_login(client_ip)
+                return self.send_json(401, {"error": "Mot de passe incorrect."})
+            raw_token, csrf = create_session()
+            cookie = f"{SESSION_COOKIE}={raw_token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_TTL_SEC}"
+            payload = json.dumps({"ok": True, "csrfToken": csrf}).encode("utf-8")
+            return self.send_bytes(200, "application/json; charset=utf-8", payload, "no-store", {"Set-Cookie": cookie})
+
+        if path == "/api/auth/logout":
+            token_hash, _ = get_session_by_cookie(self.headers.get("Cookie", ""))
+            delete_session(token_hash)
+            cookie = f"{SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+            payload = json.dumps({"ok": True}).encode("utf-8")
+            return self.send_bytes(200, "application/json; charset=utf-8", payload, "no-store", {"Set-Cookie": cookie})
 
         if not self.check_auth():
             return
@@ -869,10 +1086,21 @@ class WikiHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if "--set-password" in sys.argv:
+        cli_set_password()
+        sys.exit(0)
+
+    if HOST != "127.0.0.1" and not PASSWORD_HASH:
+        print("[SECURITE] Refus de démarrer sur le réseau sans mot de passe.")
+        print("Lance d'abord : py server.py --set-password")
+        sys.exit(1)
+
     ensure_data_files()
+    load_sessions()
     refresh_fiches_cache(force=True)
     server = ThreadingHTTPServer((HOST, PORT), WikiHandler)
-    print(f"dev-wiki actif sur http://{HOST}:{PORT} ({len(cache_state['index'])} fiches indexées)")
+    auth_info = "protégé par mot de passe" if PASSWORD_HASH else "local sans mot de passe"
+    print(f"dev-wiki actif sur http://{HOST}:{PORT} ({len(cache_state['index'])} fiches, {auth_info})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

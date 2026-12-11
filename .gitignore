@@ -1,5 +1,6 @@
 # Secrets et config locale (NE JAMAIS COMMIT)
 .env
+data/sessions.json
 
 # Cache Python
 __pycache__/

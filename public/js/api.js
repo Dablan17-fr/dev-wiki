@@ -23,6 +23,11 @@ const STOP_WORDS = new Set([
 
 let toastTimer = null;
 
+const authState = {
+  enabled: false,
+  csrfToken: '',
+};
+
 // =========================================================================
 // NOTIFICATIONS & PRESSE-PAPIERS (COMPATIBLE HTTP LAN)
 // =========================================================================
@@ -61,7 +66,7 @@ export async function copyText(text, successMsg = 'Copié dans le presse-papiers
 }
 
 // =========================================================================
-// TOKEN D'ÉCRITURE (X-Auth-Token) & APPELS API
+// AUTHENTIFICATION (SESSION + CSRF OU TOKEN LOCAL) & APPELS API
 // =========================================================================
 export function getAuthToken() {
   try {
@@ -91,16 +96,45 @@ export function openTokenModal(statusMsg = '') {
   input.select();
 }
 
-export function initTokenModal() {
+export async function initTokenModal() {
   const modal = document.getElementById('token-modal');
   const form = document.getElementById('token-form');
   const input = document.getElementById('token-input');
   const status = document.getElementById('token-status');
   const openBtn = document.getElementById('btn-token');
   const closeBtn = document.getElementById('token-close');
-  if (!modal || !form) return;
 
-  openBtn?.addEventListener('click', () => openTokenModal());
+  // Vérifie en priorité l'état de session serveur (Option B)
+  try {
+    const res = await fetch('/api/auth/me', { cache: 'no-store' });
+    const info = await res.json();
+    if (info.authEnabled) {
+      authState.enabled = true;
+      authState.csrfToken = info.csrfToken || '';
+      if (!info.authenticated) {
+        window.location.replace('/login');
+        return false;
+      }
+      if (openBtn) {
+        openBtn.textContent = 'Déconnexion';
+        openBtn.title = 'Fermer la session en cours';
+      }
+    }
+  } catch {
+    // Fallback mode local sans session
+  }
+
+  if (!modal || !form) return true;
+
+  openBtn?.addEventListener('click', async () => {
+    if (authState.enabled) {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.replace('/login');
+      return;
+    }
+    openTokenModal();
+  });
+
   closeBtn?.addEventListener('click', () => modal.close());
   modal.addEventListener('click', (e) => {
     if (e.target === modal) modal.close();
@@ -131,10 +165,16 @@ export function initTokenModal() {
       status.textContent = 'Serveur injoignable.';
     }
   });
+
+  return true;
 }
 
 export async function apiGet(url) {
   const res = await fetch(url, { cache: 'no-store' });
+  if (res.status === 401 && authState.enabled) {
+    window.location.replace('/login');
+    throw new Error('Session expirée');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Erreur HTTP ${res.status}`);
@@ -143,18 +183,26 @@ export async function apiGet(url) {
 }
 
 export async function apiPost(url, payload = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (authState.enabled) {
+    headers['X-CSRF-Token'] = authState.csrfToken;
+  } else {
+    headers['X-Auth-Token'] = getAuthToken();
+  }
+
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Auth-Token': getAuthToken(),
-    },
+    headers,
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
-    openTokenModal('Token requis ou invalide pour enregistrer cette action.');
-    throw new Error(data.error || 'Token invalide (401)');
+    if (authState.enabled) {
+      window.location.replace('/login');
+    } else {
+      openTokenModal('Token requis ou invalide pour enregistrer cette action.');
+    }
+    throw new Error(data.error || 'Non autorisé (401)');
   }
   if (!res.ok) {
     throw new Error(data.error || `Erreur HTTP ${res.status}`);

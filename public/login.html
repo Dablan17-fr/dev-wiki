@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Connexion — dev-wiki</title>
+  <meta name="theme-color" content="#C45B3B" id="meta-theme-color">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('wiki_theme');
+        if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+        var a = localStorage.getItem('wiki_accent');
+        if (a && /^#[0-9A-Fa-f]{6}$/.test(a)) {
+          document.documentElement.style.setProperty('--accent', a);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    .login-shell {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+    }
+    .login-card {
+      width: min(400px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="panel login-card" aria-label="Connexion à dev-wiki">
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">§</span>
+        <div>
+          <h1 class="brand-title">dev-wiki</h1>
+          <p class="brand-subtitle">Accès protégé</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="login-form">
+        <label class="control-field">
+          <span>Mot de passe</span>
+          <input
+            type="password"
+            id="login-password"
+            autocomplete="current-password"
+            placeholder="Saisis ton mot de passe"
+            required
+            autofocus
+          >
+        </label>
+
+        <button type="submit" id="login-submit" class="btn btn-primary">Se connecter</button>
+        <p id="login-error" class="warning-note" role="alert" hidden></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('login-form');
+      const input = document.getElementById('login-password');
+      const submitBtn = document.getElementById('login-submit');
+      const errorEl = document.getElementById('login-error');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+
+        const password = input.value;
+        if (!password) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Vérification...';
+
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password }),
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok) {
+            window.location.replace('/');
+            return;
+          }
+
+          errorEl.textContent = data.error || 'Mot de passe incorrect.';
+          errorEl.hidden = false;
+          input.select();
+        } catch {
+          errorEl.textContent = 'Serveur injoignable.';
+          errorEl.hidden = false;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Se connecter';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
