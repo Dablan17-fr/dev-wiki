@@ -13,8 +13,14 @@
   --text: #22211F;
   --text-muted: #5F5B54;
   --border: #DDD6C9;
-  --code-bg: #1D1D1B;
-  --code-text: #F4F0E8;
+--code-bg: #EFEAE1;
+  --code-text: #22211F;
+  --tok-com: #6E6A63;
+  --tok-str: #2D6A3E;
+  --tok-kw: #B34222;
+  --tok-num: #946212;
+  --tok-tag: #B34222;
+  --tok-attr: #7C5A2B;
   --ok-bg: #E5EFE6;
   --ok-text: #25572C;
   --fail-bg: #F6E4E1;
@@ -42,8 +48,14 @@
   --text: #E8E4DC;
   --text-muted: #9BA1AA;
   --border: #313740;
-  --code-bg: #0F1113;
+--code-bg: #0F1113;
   --code-text: #ECE8E0;
+  --tok-com: #8A867E;
+  --tok-str: #A6C89B;
+  --tok-kw: #E4896B;
+  --tok-num: #E3BD7A;
+  --tok-tag: #E4896B;
+  --tok-attr: #D7C29E;
   --ok-bg: #1B3322;
   --ok-text: #86D99B;
   --fail-bg: #3A1E1D;
@@ -152,6 +164,13 @@ kbd {
   align-items: center;
   gap: 0.65rem;
   min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.brand:hover .brand-mark {
+  background-color: var(--accent-hover);
 }
 
 .brand-mark {
@@ -692,6 +711,7 @@ mark.hl {
   padding: 1rem;
   background-color: var(--code-bg);
   color: var(--code-text);
+  border: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 0.84rem;
   line-height: 1.55;
@@ -707,13 +727,13 @@ mark.hl {
   font-size: inherit;
 }
 
-/* Coloration syntaxique sobre (palette chaude adaptée à dev-wiki) */
-.tok-com { color: #8A867E; font-style: italic; }
-.tok-str { color: #A6C89B; }
-.tok-kw  { color: #E4896B; font-weight: 500; }
-.tok-num { color: #E3BD7A; }
-.tok-tag { color: #E4896B; }
-.tok-attr { color: #D7C29E; }
+/* Coloration syntaxique sobre (adaptée au thème clair et sombre) */
+.tok-com { color: var(--tok-com); font-style: italic; }
+.tok-str { color: var(--tok-str); }
+.tok-kw  { color: var(--tok-kw); font-weight: 500; }
+.tok-num { color: var(--tok-num); }
+.tok-tag { color: var(--tok-tag); }
+.tok-attr { color: var(--tok-attr); }
 
 .control-field {
   display: flex;
@@ -1177,6 +1197,17 @@ mark.hl {
   gap: 0.75rem;
 }
 
+#palette-mode {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-cream);
+  color: var(--text);
+  cursor: pointer;
+}
+
 .palette-swatch {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1633,7 +1664,24 @@ mark.hl {
   height: 240px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background-color: #FFFFFF;
+  background-color: var(--bg-cream);
+}
+
+.modal-section textarea {
+  width: 100%;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-cream);
+  color: var(--text);
+  resize: vertical;
+}
+
+.modal-section textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
 }
 
 /* Palette de commandes Ctrl+K */
@@ -1811,4 +1859,98 @@ mark.hl {
   }
 
   .modal-inner { padding: 1rem; }
+}
+
+/* =========================================================================
+   ALIGNEMENT & HARMONIE DES PANNEAUX
+========================================================================= */
+.lab-panel,
+.prompts-layout,
+.manage-layout,
+.manage-layout-equal {
+  align-items: stretch;
+}
+
+/* Aligne les champs {{COUNT}} et {{THEMES}} sur la même ligne */
+.prompt-vars-grid {
+  align-items: end;
+}
+
+@media (min-width: 681px) {
+  .prompt-vars-grid {
+    grid-template-columns: 215px 1fr;
+  }
+}
+
+/* Empêche le champ de recherche de s'étirer verticalement */
+.prompts-sidebar .search-input {
+  flex: 0 0 auto;
+}
+
+/* Étire uniquement la liste des prompts sur toute la hauteur restante */
+.prompts-sidebar .prompts-list {
+  flex: 1;
+  max-height: none;
+}
+
+/* Étire la zone JSON à droite pour aligner ses boutons avec "Enregistrer la fiche" */
+.manage-layout > .panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.manage-layout > .panel:nth-child(2) .control-field {
+  flex: 1;
+}
+
+.manage-layout > .panel:nth-child(2) textarea {
+  flex: 1;
+  min-height: 220px;
+}
+
+/* =========================================================================
+   LIENS ASSOCIÉS DANS LA MODALE FICHE
+========================================================================= */
+.modal-related {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.related-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.related-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  background-color: var(--bg-cream);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.related-pill:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.related-pill-lang {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.related-pill-tool {
+  border-style: dashed;
 }

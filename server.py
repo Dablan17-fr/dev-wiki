@@ -659,7 +659,83 @@ def stop_running_script() -> tuple[bool, str]:
             pass
     return True, "Signal d'arrêt envoyé."
 
+# =========================================================================
+# SYNCHRONISATION GITHUB (GIT STATUS / COMMIT / PUSH SÉCURISÉS)
+# =========================================================================
+GIT_FORBIDDEN_FILES = {".env", "data/sessions.json"}
 
+
+def _run_git(args: list[str], timeout: int = 25) -> subprocess.CompletedProcess:
+    """Exécute une commande git sans shell et sans prompt interactif."""
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return subprocess.run(
+        ["git", *args],
+        cwd=str(BASE_DIR),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        env=env,
+    )
+
+
+def git_get_status() -> dict:
+    try:
+        res = _run_git(["status", "--short", "--branch"], timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return {"ok": False, "output": f"Erreur git : {err}", "hasChanges": False}
+    lines = [line for line in res.stdout.splitlines() if line.strip()]
+    changed = [line for line in lines if not line.startswith("##")]
+    return {
+        "ok": res.returncode == 0,
+        "output": "\n".join(lines) if lines else "Dépôt propre (aucune modification).",
+        "hasChanges": len(changed) > 0,
+        "changedCount": len(changed),
+    }
+
+
+def git_commit_and_push(raw_message: str) -> tuple[bool, str]:
+    message = re.sub(r"[\r\n\t]+", " ", str(raw_message or "")).strip()[:120]
+    if not message:
+        message = f"chore: mise a jour dev-wiki ({datetime.now().strftime('%d/%m/%Y %H:%M')})"
+
+    try:
+        with WRITE_LOCK:
+            status_res = _run_git(["status", "--porcelain"], timeout=10)
+            if status_res.returncode != 0:
+                return False, status_res.stderr.strip() or "Impossible de lire git status."
+            if not status_res.stdout.strip():
+                return False, "Aucune modification à commiter."
+
+            # Garde-fou : refuse si un fichier secret n'est pas ignoré
+            for line in status_res.stdout.splitlines():
+                rel_path = line[3:].strip().replace("\\", "/")
+                if rel_path in GIT_FORBIDDEN_FILES:
+                    return False, f"Sécurité : {rel_path} détecté dans git status. Vérifie .gitignore."
+
+            add_res = _run_git(["add", "-A"], timeout=15)
+            if add_res.returncode != 0:
+                return False, add_res.stderr.strip() or "Échec git add."
+
+            commit_res = _run_git(["commit", "-m", message], timeout=15)
+            if commit_res.returncode != 0:
+                out = (commit_res.stdout + "\n" + commit_res.stderr).strip()
+                return False, out or "Échec git commit."
+
+            push_res = _run_git(["push"], timeout=25)
+            out = (push_res.stdout + "\n" + push_res.stderr).strip()
+            if push_res.returncode != 0:
+                return False, f"Commit créé localement, mais git push refusé :\n{out}"
+
+            return True, f"Commit & Push réussis (« {message} »).\n{out}".strip()
+    except subprocess.TimeoutExpired:
+        return False, "Délai dépassé (25 s) : vérifie ta connexion ou tes identifiants Git."
+    except OSError as err:
+        return False, f"Git introuvable : {err}"
+    
 # =========================================================================
 # SERVEUR HTTP MULTI-THREAD
 # =========================================================================
@@ -844,6 +920,9 @@ class WikiHandler(BaseHTTPRequestHandler):
 
         if path == "/api/fonts":
             return self.send_json(200, download_fonts.list_installed_fonts())
+
+        if path == "/api/git/status":
+            return self.send_json(200, git_get_status())
 
         if path == "/api/scripts/status":
             since_raw = parse_qs(parsed.query).get("since", ["0"])[0]
@@ -1081,6 +1160,12 @@ class WikiHandler(BaseHTTPRequestHandler):
 
             ok, msg = start_whitelisted_script(script_id, count, apply_flag, lm_url)
             return self.send_json(200 if ok else 400, {"ok": ok, "message": msg})
+
+        # --- Commit & Push GitHub ---
+        if path == "/api/git/push":
+            msg = str(data.get("message", "")) if isinstance(data, dict) else ""
+            ok, output = git_commit_and_push(msg)
+            return self.send_json(200 if ok else 400, {"ok": ok, "message": output})
 
         return self.send_json(404, {"error": "Route POST inconnue."})
 

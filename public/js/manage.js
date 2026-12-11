@@ -43,6 +43,12 @@ export function initManage({ onCardsUpdated } = {}) {
   const btnInstallFont = document.getElementById('btn-install-font');
   const fontStatus = document.getElementById('font-status');
   const fontsList = document.getElementById('fonts-list');
+  // Synchronisation GitHub
+  const gitBadge = document.getElementById('git-badge');
+  const gitCommitMsg = document.getElementById('git-commit-msg');
+  const btnGitStatus = document.getElementById('btn-git-status');
+  const btnGitPush = document.getElementById('btn-git-push');
+  const gitOutput = document.getElementById('git-output');
 
   let logOffset = 0;
   let pollTimer = null;
@@ -463,15 +469,61 @@ export function initManage({ onCardsUpdated } = {}) {
     }
   });
 
-  async function loadManageData() {
+// =========================================================================
+  // 7. SYNCHRONISATION GITHUB (STATUS + COMMIT & PUSH)
+  // =========================================================================
+  async function loadGitStatus() {
+    if (!gitOutput || !gitBadge) return;
+    try {
+      const res = await apiGet('/api/git/status');
+      gitOutput.textContent = res.output || 'Dépôt propre.';
+      gitBadge.classList.remove('is-running', 'is-ok', 'is-err');
+      if (res.hasChanges) {
+        gitBadge.textContent = `${res.changedCount} fichier(s) modifié(s)`;
+        gitBadge.classList.add('is-running');
+      } else {
+        gitBadge.textContent = 'À jour';
+        gitBadge.classList.add('is-ok');
+      }
+    } catch (err) {
+      gitOutput.textContent = `Erreur : ${err.message}`;
+    }
+  }
+
+  btnGitStatus?.addEventListener('click', loadGitStatus);
+
+  btnGitPush?.addEventListener('click', async () => {
+    const message = gitCommitMsg?.value.trim() || '';
+    btnGitPush.disabled = true;
+    gitBadge.textContent = 'Push en cours...';
+    gitBadge.className = 'script-badge is-running';
+
+    try {
+      const res = await apiPost('/api/git/push', { message });
+      gitOutput.textContent = res.message || 'Push réussi.';
+      if (gitCommitMsg) gitCommitMsg.value = '';
+      showToast('Code poussé sur GitHub');
+      await loadGitStatus();
+    } catch (err) {
+      gitOutput.textContent = err.message;
+      gitBadge.textContent = 'Erreur push';
+      gitBadge.className = 'script-badge is-err';
+      showToast('Échec du push GitHub');
+    } finally {
+      btnGitPush.disabled = false;
+    }
+  });
+
+async function loadManageData() {
     syncLmStudioUrlInput();
-    await Promise.all([loadStats(), loadBackups(), loadFonts(), pollScriptStatus()]);
+    await Promise.all([loadStats(), loadBackups(), loadFonts(), pollScriptStatus(), loadGitStatus()]);
   }
 
   return {
     loadManageData,
     loadStats,
-    createBackupNow,
-    syncLmStudioUrlInput,
+    loadBackups,
+    loadFonts,
+    loadGitStatus,
   };
 }

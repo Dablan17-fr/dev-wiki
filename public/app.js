@@ -53,15 +53,26 @@ async function bootstrap() {
   const promptsApi = initPrompts();
 
   let manageApi = null;
-  const cardsApi = initCards({
+const cardsApi = initCards({
     onDataChanged: () => {
       promptsApi.updateIdsInfo();
       if (appState.activeView === 'view-manage') {
         manageApi?.loadStats();
       }
     },
+    onOpenTarget: ({ kind, target }) => {
+      if (kind === 'lab') {
+        switchView('view-labs');
+        labsApi.openLab(target);
+      } else if (kind === 'tool') {
+        switchView('view-tools');
+        toolsApi.openTool(target);
+      } else if (kind === 'view') {
+        switchView(target);
+      }
+    },
   });
-
+  
   manageApi = initManage({
     onCardsUpdated: async () => {
       await cardsApi.loadIndex(true);
@@ -100,13 +111,14 @@ async function bootstrap() {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
-  // 4. Bascule thème clair / sombre synchronisée
+// 4. Bascule thème clair / sombre synchronisée
   async function toggleTheme() {
     const prev = appState.userData.theme === 'dark' ? 'dark' : 'light';
     const next = prev === 'dark' ? 'light' : 'dark';
 
     const applyThemeChoice = async (theme) => {
       applyGlobalTheme(theme);
+      colorsApi.syncTheme();
       return saveUserData({ theme });
     };
 
@@ -118,8 +130,11 @@ async function bootstrap() {
       );
     }
   }
-
   themeBtn?.addEventListener('click', toggleTheme);
+  document.getElementById('btn-brand-reload')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.location.reload();
+  });
   undoBtn?.addEventListener('click', runUndo);
   redoBtn?.addEventListener('click', runRedo);
   updateHistoryButtons();
@@ -204,10 +219,11 @@ async function bootstrap() {
     showToast(`Préférences par défaut : ${err.message}`);
   }
 
-  applyGlobalTheme(appState.userData.theme);
+applyGlobalTheme(appState.userData.theme);
   applyGlobalAccent(appState.userData.activeAccent);
   cardsApi.applyMobileCols(appState.userData.mobileCols);
   colorsApi.applyMainColor(appState.userData.activeAccent);
+  colorsApi.syncTheme();
 
   await Promise.all([
     cardsApi.loadIndex(false),

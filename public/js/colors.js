@@ -334,8 +334,14 @@ export function initColors() {
     updateWcag(bgPicker.value, fgPicker.value);
   });
 
-  applyMainColor(appState.userData.activeAccent || '#C45B3B');
-  updateWcag('#22211F', '#F7F4EF');
+function syncTheme() {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    updateWcag(isDark ? '#E8E4DC' : '#22211F', isDark ? '#141618' : '#F7F4EF');
+    checkAccentWarning(hexInput.value);
+  }
 
-  return { loadColors, renderFavColors, applyMainColor };
+  applyMainColor(appState.userData.activeAccent || '#C45B3B');
+  syncTheme();
+
+  return { loadColors, renderFavColors, applyMainColor, syncTheme };
 }

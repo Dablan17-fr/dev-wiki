@@ -132,24 +132,57 @@ function scoreCard(card, rawQuery, queryTokens) {
   return score;
 }
 
+function adaptPreviewForDark(html) {
+  // Remplace la palette claire dev-wiki par la palette sombre (en préservant les fonds sombres #22211F)
+  const paletteMap = {
+    '#F7F4EF': '#141618',
+    '#FCFBF9': '#202429',
+    '#FDFBF7': '#202429',
+    '#EFEAE1': '#1B1E22',
+    '#DDD6C9': '#313740',
+    '#D8D1C5': '#313740',
+    '#D1C9BC': '#313740',
+    '#4D4A45': '#9BA1AA',
+    '#5F5B54': '#9BA1AA',
+    '#5C564E': '#9BA1AA',
+  };
+
+  return String(html || '')
+    // Garde les fonds/fill #22211F sombres pour ne pas casser les boutons à texte blanc
+    .replace(/(background(?:-color)?\s*:\s*|fill\s*=\s*['"]?)#22211F\b/gi, '$1#2B3038')
+    // Passe le texte/bordures #22211F en texte clair
+    .replace(/#22211F\b/gi, '#E8E4DC')
+    // Adapte les fonds/surfaces/bordures clairs dev-wiki
+    .replace(/#(?:F7F4EF|FCFBF9|FDFBF7|EFEAE1|DDD6C9|D8D1C5|D1C9BC|4D4A45|5F5B54|5C564E)\b/gi, (hex) => {
+      return paletteMap[hex.toUpperCase()] || hex;
+    });
+}
+
 function buildSandboxDocument(previewHtml) {
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const defaultBg = isDark ? '#141618' : '#F7F4EF';
+  const defaultText = isDark ? '#E8E4DC' : '#22211F';
+  const renderedHtml = isDark ? adaptPreviewForDark(previewHtml) : previewHtml;
+
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <style>
-  body {
-    margin: 16px;
-    font-family: system-ui, -apple-system, sans-serif;
-    color: #22211F;
-    background: #FFFFFF;
+  /* @layer base : priorité minimale, toute règle background/color de la fiche gagne automatiquement */
+  @layer base {
+    body {
+      margin: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: ${defaultText};
+      background: ${defaultBg};
+    }
   }
 </style>
 </head>
-<body>${previewHtml}</body>
+<body>${renderedHtml}</body>
 </html>`;
 }
-
 function renderRecentBar() {
   const section = document.getElementById('recent-section');
   const container = document.getElementById('recent-list');
@@ -177,7 +210,57 @@ function renderRecentBar() {
 
 let openCardModalById = async () => {};
 
-export function initCards({ onDataChanged } = {}) {
+// Correspondances automatiques entre une fiche et les outils / ateliers intégrés
+const TOOL_SUGGESTIONS = [
+  { label: 'Nuancier & WCAG', kind: 'view', target: 'view-colors', keywords: ['color', 'couleur', 'hex', 'rgb', 'hsl', 'wcag', 'contraste', 'palette', 'accent', 'theme', 'sombre', 'dark'] },
+  { label: 'Atelier Box Model', kind: 'lab', target: 'lab-box', keywords: ['padding', 'margin', 'border', 'box-sizing', 'boite', 'marge'] },
+  { label: 'Atelier Flexbox', kind: 'lab', target: 'lab-flex', keywords: ['flex', 'flexbox', 'centrer', 'justify', 'align'] },
+  { label: 'Atelier CSS Grid', kind: 'lab', target: 'lab-grid', keywords: ['grid', 'grille', 'subgrid', 'minmax', 'template-columns', 'template-areas'] },
+  { label: 'Atelier Ombres', kind: 'lab', target: 'lab-shadow', keywords: ['shadow', 'ombre', 'box-shadow'] },
+  { label: 'Atelier Clamp()', kind: 'lab', target: 'lab-clamp', keywords: ['clamp', 'fluide', 'typographie', 'responsive'] },
+  { label: 'Atelier Verre dépoli', kind: 'lab', target: 'lab-glass', keywords: ['backdrop', 'glass', 'flou', 'blur', 'depoli'] },
+  { label: 'Testeur Regex', kind: 'tool', target: 'tool-regex', keywords: ['regex', 'regexp', 'pattern', 'expression reguliere'] },
+  { label: 'Base64 / URL / JWT', kind: 'tool', target: 'tool-codec', keywords: ['base64', 'jwt', 'urlsearchparams', 'encode', 'decode'] },
+  { label: 'Générateur Clés', kind: 'tool', target: 'tool-keygen', keywords: ['secrets', 'sha256', 'sha-256', 'uuid', 'crypto', 'hash', 'token', 'password'] },
+  { label: 'Formateur JSON', kind: 'view', target: 'view-manage', langs: ['json'], keywords: ['json', 'schema', 'patch'] },
+];
+
+function getRelatedTools(fiche) {
+  const hay = normalizeText(`${fiche.title} ${(fiche.intents || []).join(' ')} ${fiche.summary} ${fiche.code}`);
+  return TOOL_SUGGESTIONS
+    .filter((tool) => {
+      if (tool.langs?.includes(fiche.lang)) return true;
+      return tool.keywords.some((kw) => hay.includes(kw));
+    })
+    .slice(0, 2);
+}
+
+function getRelatedCards(fiche) {
+  const sourceWords = new Set(tokenize(`${fiche.title} ${(fiche.intents || []).join(' ')}`));
+  const cssHasClassSelector = fiche.lang === 'css' && /\.[a-z_-][a-z0-9_-]*/i.test(fiche.code || '');
+
+  return appState.index
+    .filter((c) => c.id !== fiche.id)
+    .map((candidate) => {
+      let score = 0;
+      for (const word of candidate._targetWords || []) {
+        if (sourceWords.has(word)) score += 3;
+      }
+      if (candidate.lang === fiche.lang && score > 0) score += 1;
+
+      // Passerelle CSS (.classe) -> HTML (<div> / class)
+      if (cssHasClassSelector && candidate.lang === 'html') {
+        if (candidate.id === 'html-div-class-id') score += 8;
+        else if (candidate._searchHay?.includes('div') || candidate._searchHay?.includes('class')) score += 2;
+      }
+      return { card: candidate, score };
+    })
+    .filter((entry) => entry.score >= 3)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((entry) => entry.card);
+}
+
   viewState.recentIds = loadRecentIds();
 
   const searchInput = document.getElementById('search-input');
@@ -215,6 +298,11 @@ export function initCards({ onDataChanged } = {}) {
   const previewFrame = document.getElementById('modal-preview');
   const noteInput = document.getElementById('modal-note-input');
   const noteStatus = document.getElementById('modal-note-status');
+  export function initCards({ onDataChanged, onOpenTarget } = {}) {
+  const noteInput = document.getElementById('modal-note-input');
+  const noteStatus = document.getElementById('modal-note-status');
+  const relatedWrap = document.getElementById('modal-related-wrap');
+  const relatedList = document.getElementById('modal-related-list');
 
   // Éléments du formulaire d'édition dans la modale
   const editForm = document.getElementById('modal-edit-form');
@@ -425,9 +513,44 @@ export function initCards({ onDataChanged } = {}) {
       sandboxInput.value = '';
     }
 
-    // Notes perso synchronisées
+// Notes perso synchronisées
     noteInput.value = (appState.userData.notes || {})[fiche.id] || '';
     noteStatus.textContent = '';
+
+    // Liens associés (outils intégrés + fiches complémentaires)
+    if (relatedWrap && relatedList) {
+      relatedList.replaceChildren();
+      const tools = getRelatedTools(fiche);
+      const relatedCards = getRelatedCards(fiche);
+
+      tools.forEach((tool) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'related-pill related-pill-tool';
+        btn.textContent = `↗ ${tool.label}`;
+        btn.addEventListener('click', () => {
+          modal.close();
+          onOpenTarget?.(tool);
+        });
+        relatedList.appendChild(btn);
+      });
+
+      relatedCards.forEach((rel) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'related-pill';
+
+        const badge = document.createElement('span');
+        badge.className = 'related-pill-lang';
+        badge.textContent = (rel.lang || 'code').toUpperCase();
+
+        btn.append(badge, document.createTextNode(rel.title));
+        btn.addEventListener('click', () => openCardModalById(rel.id));
+        relatedList.appendChild(btn);
+      });
+
+      relatedWrap.hidden = tools.length === 0 && relatedCards.length === 0;
+    }
   }
 
   // Chargement complet d'une fiche UNIQUEMENT au clic (+ cache Map)

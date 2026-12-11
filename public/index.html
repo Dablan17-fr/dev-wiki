@@ -35,15 +35,15 @@
 <body>
 
   <!-- En-tête universel (compatible safe-area iPhone / Pixel / Desktop) -->
-  <header class="site-header">
+<header class="site-header">
     <div class="container header-top">
-      <div class="brand">
+      <a href="/" id="btn-brand-reload" class="brand" title="Recharger dev-wiki">
         <span class="brand-mark" aria-hidden="true">§</span>
         <div class="brand-text">
           <h1 class="brand-title">dev-wiki</h1>
           <p class="brand-subtitle">HTML · CSS · JS · Python · JSON</p>
         </div>
-      </div>
+      </a>
 
       <div class="header-actions">
         <button type="button" id="btn-palette" class="icon-btn" title="Palette de commandes (Ctrl+K)">
@@ -864,6 +864,20 @@
           <div id="fonts-list" class="simple-list"></div>
         </div>
       </div>
+      <!-- Synchronisation GitHub -->
+      <div class="panel" style="margin-top: 1.2rem;">
+        <div class="panel-head">
+          <h3>Synchronisation GitHub</h3>
+          <span id="git-badge" class="script-badge">Inconnu</span>
+        </div>
+        <p class="panel-desc">Exécute <code>git add -A</code>, <code>git commit</code> et <code>git push</code> depuis le serveur (refuse automatiquement si <code>.env</code> ou <code>sessions.json</code> apparaît).</p>
+        <div class="font-install-row">
+          <input type="text" id="git-commit-msg" maxlength="120" placeholder="Message de commit (ex. fix: thème sombre et liens associés)">
+          <button type="button" id="btn-git-status" class="btn btn-secondary btn-small">Actualiser status</button>
+          <button type="button" id="btn-git-push" class="btn btn-primary btn-small">Commit &amp; Push</button>
+        </div>
+        <pre id="git-output" class="code-block script-console" style="margin-top: 0.75rem; min-height: 90px;">Clique sur « Actualiser status » pour voir les fichiers modifiés.</pre>
+      </div>
     </section>
   </main>
 
@@ -919,12 +933,17 @@
           ></iframe>
         </div>
 
-        <div class="modal-section">
+<div class="modal-section">
           <div class="modal-section-head">
             <h3>Notes perso</h3>
             <span id="modal-note-status" class="muted"></span>
           </div>
           <textarea id="modal-note-input" rows="3" placeholder="Ajouter un mémo perso synchronisé sur cette fiche..."></textarea>
+        </div>
+
+        <div id="modal-related-wrap" class="modal-section modal-related" hidden>
+          <span class="mini-label">Liens associés</span>
+          <div id="modal-related-list" class="related-list"></div>
         </div>
       </div>
 
@@ -1016,7 +1035,7 @@
       </div>
     </form>
   </dialog>
-
+  
   <script type="module" src="/app.js"></script>
 </body>
 </html>
