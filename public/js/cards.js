@@ -18,6 +18,7 @@ const RECENT_KEY = 'wiki_recent_ids';
 const viewState = {
   query: '',
   lang: 'all',
+  sort: 'relevance',
   onlyFav: false,
   onlyNoted: false,
   onlyPreview: false,
@@ -26,10 +27,25 @@ const viewState = {
   activeFiche: null,
   isEditing: false,
   noteTimer: null,
+  searchTimer: null,
   recentIds: [],
 };
 
-// Charge l'historique récent depuis localStorage (rapide et local à l'appareil)
+// Correspondances automatiques entre une fiche et les outils / ateliers intégrés
+const TOOL_SUGGESTIONS = [
+  { label: 'Nuancier & WCAG', kind: 'view', target: 'view-colors', keywords: ['color', 'couleur', 'hex', 'rgb', 'hsl', 'wcag', 'contraste', 'palette', 'accent', 'theme', 'sombre', 'dark'] },
+  { label: 'Atelier Box Model', kind: 'lab', target: 'lab-box', keywords: ['padding', 'margin', 'border', 'box-sizing', 'boite', 'marge'] },
+  { label: 'Atelier Flexbox', kind: 'lab', target: 'lab-flex', keywords: ['flex', 'flexbox', 'centrer', 'justify', 'align'] },
+  { label: 'Atelier CSS Grid', kind: 'lab', target: 'lab-grid', keywords: ['grid', 'grille', 'subgrid', 'minmax', 'template-columns', 'template-areas'] },
+  { label: 'Atelier Ombres', kind: 'lab', target: 'lab-shadow', keywords: ['shadow', 'ombre', 'box-shadow'] },
+  { label: 'Atelier Clamp()', kind: 'lab', target: 'lab-clamp', keywords: ['clamp', 'fluide', 'typographie', 'responsive'] },
+  { label: 'Atelier Verre dépoli', kind: 'lab', target: 'lab-glass', keywords: ['backdrop', 'glass', 'flou', 'blur', 'depoli'] },
+  { label: 'Testeur Regex', kind: 'tool', target: 'tool-regex', keywords: ['regex', 'regexp', 'pattern', 'expression reguliere'] },
+  { label: 'Base64 / URL / JWT', kind: 'tool', target: 'tool-codec', keywords: ['base64', 'jwt', 'urlsearchparams', 'encode', 'decode'] },
+  { label: 'Générateur Clés', kind: 'tool', target: 'tool-keygen', keywords: ['secrets', 'sha256', 'sha-256', 'uuid', 'crypto', 'hash', 'token', 'password'] },
+  { label: 'Formateur JSON', kind: 'view', target: 'view-manage', langs: ['json'], keywords: ['json', 'schema', 'patch'] },
+];
+
 function loadRecentIds() {
   try {
     const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
@@ -37,16 +53,6 @@ function loadRecentIds() {
   } catch {
     return [];
   }
-}
-
-function saveRecentId(id) {
-  viewState.recentIds = [id, ...viewState.recentIds.filter((x) => x !== id)].slice(0, 8);
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(viewState.recentIds));
-  } catch {
-    // Ignore si le stockage local est bloqué
-  }
-  renderRecentBar();
 }
 
 // Surligne les termes recherchés dans un texte sans utiliser innerHTML (anti-XSS)
@@ -103,7 +109,7 @@ function prepareIndexItem(raw) {
   };
 }
 
-// Calcule un score de pertinence (correspondance exacte > intentions > titre > résumé > Levenshtein)
+// Score de pertinence : correspondance exacte > intentions > titre > résumé > Levenshtein
 function scoreCard(card, rawQuery, queryTokens) {
   if (!rawQuery) return 1;
 
@@ -133,7 +139,6 @@ function scoreCard(card, rawQuery, queryTokens) {
 }
 
 function adaptPreviewForDark(html) {
-  // Remplace la palette claire dev-wiki par la palette sombre (en préservant les fonds sombres #22211F)
   const paletteMap = {
     '#F7F4EF': '#141618',
     '#FCFBF9': '#202429',
@@ -148,11 +153,8 @@ function adaptPreviewForDark(html) {
   };
 
   return String(html || '')
-    // Garde les fonds/fill #22211F sombres pour ne pas casser les boutons à texte blanc
     .replace(/(background(?:-color)?\s*:\s*|fill\s*=\s*['"]?)#22211F\b/gi, '$1#2B3038')
-    // Passe le texte/bordures #22211F en texte clair
     .replace(/#22211F\b/gi, '#E8E4DC')
-    // Adapte les fonds/surfaces/bordures clairs dev-wiki
     .replace(/#(?:F7F4EF|FCFBF9|FDFBF7|EFEAE1|DDD6C9|D8D1C5|D1C9BC|4D4A45|5F5B54|5C564E)\b/gi, (hex) => {
       return paletteMap[hex.toUpperCase()] || hex;
     });
@@ -169,7 +171,6 @@ function buildSandboxDocument(previewHtml) {
 <head>
 <meta charset="UTF-8">
 <style>
-  /* @layer base : priorité minimale, toute règle background/color de la fiche gagne automatiquement */
   @layer base {
     body {
       margin: 16px;
@@ -183,47 +184,6 @@ function buildSandboxDocument(previewHtml) {
 <body>${renderedHtml}</body>
 </html>`;
 }
-function renderRecentBar() {
-  const section = document.getElementById('recent-section');
-  const container = document.getElementById('recent-list');
-  if (!section || !container) return;
-
-  const byId = new Map(appState.index.map((c) => [c.id, c]));
-  const items = viewState.recentIds.map((id) => byId.get(id)).filter(Boolean);
-
-  if (!items.length) {
-    section.hidden = true;
-    return;
-  }
-
-  section.hidden = false;
-  container.replaceChildren();
-  items.forEach((item) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'recent-pill';
-    btn.textContent = item.title;
-    btn.addEventListener('click', () => openCardModalById(item.id));
-    container.appendChild(btn);
-  });
-}
-
-let openCardModalById = async () => {};
-
-// Correspondances automatiques entre une fiche et les outils / ateliers intégrés
-const TOOL_SUGGESTIONS = [
-  { label: 'Nuancier & WCAG', kind: 'view', target: 'view-colors', keywords: ['color', 'couleur', 'hex', 'rgb', 'hsl', 'wcag', 'contraste', 'palette', 'accent', 'theme', 'sombre', 'dark'] },
-  { label: 'Atelier Box Model', kind: 'lab', target: 'lab-box', keywords: ['padding', 'margin', 'border', 'box-sizing', 'boite', 'marge'] },
-  { label: 'Atelier Flexbox', kind: 'lab', target: 'lab-flex', keywords: ['flex', 'flexbox', 'centrer', 'justify', 'align'] },
-  { label: 'Atelier CSS Grid', kind: 'lab', target: 'lab-grid', keywords: ['grid', 'grille', 'subgrid', 'minmax', 'template-columns', 'template-areas'] },
-  { label: 'Atelier Ombres', kind: 'lab', target: 'lab-shadow', keywords: ['shadow', 'ombre', 'box-shadow'] },
-  { label: 'Atelier Clamp()', kind: 'lab', target: 'lab-clamp', keywords: ['clamp', 'fluide', 'typographie', 'responsive'] },
-  { label: 'Atelier Verre dépoli', kind: 'lab', target: 'lab-glass', keywords: ['backdrop', 'glass', 'flou', 'blur', 'depoli'] },
-  { label: 'Testeur Regex', kind: 'tool', target: 'tool-regex', keywords: ['regex', 'regexp', 'pattern', 'expression reguliere'] },
-  { label: 'Base64 / URL / JWT', kind: 'tool', target: 'tool-codec', keywords: ['base64', 'jwt', 'urlsearchparams', 'encode', 'decode'] },
-  { label: 'Générateur Clés', kind: 'tool', target: 'tool-keygen', keywords: ['secrets', 'sha256', 'sha-256', 'uuid', 'crypto', 'hash', 'token', 'password'] },
-  { label: 'Formateur JSON', kind: 'view', target: 'view-manage', langs: ['json'], keywords: ['json', 'schema', 'patch'] },
-];
 
 function getRelatedTools(fiche) {
   const hay = normalizeText(`${fiche.title} ${(fiche.intents || []).join(' ')} ${fiche.summary} ${fiche.code}`);
@@ -248,10 +208,10 @@ function getRelatedCards(fiche) {
       }
       if (candidate.lang === fiche.lang && score > 0) score += 1;
 
-      // Passerelle CSS (.classe) -> HTML (<div> / class)
       if (cssHasClassSelector && candidate.lang === 'html') {
-        if (candidate.id === 'html-div-class-id') score += 8;
-        else if (candidate._searchHay?.includes('div') || candidate._searchHay?.includes('class')) score += 2;
+        if (candidate._searchHay?.includes('semantique') || candidate._searchHay?.includes('class')) {
+          score += 2;
+        }
       }
       return { card: candidate, score };
     })
@@ -261,22 +221,27 @@ function getRelatedCards(fiche) {
     .map((entry) => entry.card);
 }
 
+export function initCards({ onDataChanged, onOpenTarget } = {}) {
   viewState.recentIds = loadRecentIds();
 
+  // Sélecteurs de la vue Fiches
   const searchInput = document.getElementById('search-input');
   const clearBtn = document.getElementById('search-clear');
   const langChips = document.querySelectorAll('.chip[data-lang]');
   const favFilterBtn = document.getElementById('filter-fav');
   const notedFilterBtn = document.getElementById('filter-noted');
   const previewFilterBtn = document.getElementById('filter-preview');
+  const sortSelect = document.getElementById('cards-sort');
   const mobileColsBtn = document.getElementById('mobile-cols-btn');
   const grid = document.getElementById('cards-grid');
   const emptyMsg = document.getElementById('cards-empty');
   const countEl = document.getElementById('results-count');
   const loadMoreWrap = document.getElementById('load-more-wrap');
   const loadMoreBtn = document.getElementById('load-more-btn');
+  const recentSection = document.getElementById('recent-section');
+  const recentList = document.getElementById('recent-list');
 
-  // Éléments de la modale de détail
+  // Sélecteurs de la modale de détail
   const modal = document.getElementById('card-modal');
   const modalLang = document.getElementById('modal-lang');
   const modalTitle = document.getElementById('modal-title');
@@ -298,13 +263,10 @@ function getRelatedCards(fiche) {
   const previewFrame = document.getElementById('modal-preview');
   const noteInput = document.getElementById('modal-note-input');
   const noteStatus = document.getElementById('modal-note-status');
-  export function initCards({ onDataChanged, onOpenTarget } = {}) {
-  const noteInput = document.getElementById('modal-note-input');
-  const noteStatus = document.getElementById('modal-note-status');
   const relatedWrap = document.getElementById('modal-related-wrap');
   const relatedList = document.getElementById('modal-related-list');
 
-  // Éléments du formulaire d'édition dans la modale
+  // Sélecteurs du formulaire d'édition dans la modale
   const editForm = document.getElementById('modal-edit-form');
   const editLang = document.getElementById('edit-lang');
   const editTitle = document.getElementById('edit-title');
@@ -313,6 +275,38 @@ function getRelatedCards(fiche) {
   const editCode = document.getElementById('edit-code');
   const editPreview = document.getElementById('edit-preview');
   const editCancel = document.getElementById('edit-cancel');
+
+  function renderRecentBar() {
+    if (!recentSection || !recentList) return;
+    const byId = new Map(appState.index.map((c) => [c.id, c]));
+    const items = viewState.recentIds.map((id) => byId.get(id)).filter(Boolean);
+
+    if (!items.length) {
+      recentSection.hidden = true;
+      return;
+    }
+
+    recentSection.hidden = false;
+    recentList.replaceChildren();
+    items.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'recent-pill';
+      btn.textContent = item.title;
+      btn.addEventListener('click', () => openCardModalById(item.id));
+      recentList.appendChild(btn);
+    });
+  }
+
+  function saveRecentId(id) {
+    viewState.recentIds = [id, ...viewState.recentIds.filter((x) => x !== id)].slice(0, 8);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(viewState.recentIds));
+    } catch {
+      // Ignore si localStorage est bloqué
+    }
+    renderRecentBar();
+  }
 
   function applyMobileCols(cols) {
     const safeCols = cols === 1 ? 1 : 2;
@@ -331,7 +325,7 @@ function getRelatedCards(fiche) {
     const favSet = new Set(appState.userData.favorites || []);
     const notesObj = appState.userData.notes || {};
 
-    // Filtre d'abord par recherche + toggles (hors langage) pour calculer les compteurs dynamiques
+    // Filtre par recherche + toggles avant comptage par langage
     const baseScored = appState.index
       .filter((card) => {
         if (viewState.onlyFav && !favSet.has(card.id)) return false;
@@ -354,13 +348,22 @@ function getRelatedCards(fiche) {
       el.textContent = String(counts[key] ?? 0);
     });
 
-    // Filtre final par langage + tri par pertinence
+    // Filtre par langage + tri choisi
     const finalEntries = baseScored.filter(
       ({ card }) => viewState.lang === 'all' || card.lang === viewState.lang
     );
-    if (rawQuery) {
+
+    if (viewState.sort === 'title') {
+      finalEntries.sort((a, b) => a.card.title.localeCompare(b.card.title, 'fr'));
+    } else if (viewState.sort === 'lang') {
+      finalEntries.sort((a, b) => {
+        const cmp = (a.card.lang || '').localeCompare(b.card.lang || '', 'fr');
+        return cmp !== 0 ? cmp : a.card.title.localeCompare(b.card.title, 'fr');
+      });
+    } else if (rawQuery) {
       finalEntries.sort((a, b) => b.score - a.score);
     }
+
     viewState.filtered = finalEntries.map((e) => e.card);
 
     const total = viewState.filtered.length;
@@ -495,13 +498,12 @@ function getRelatedCards(fiche) {
     sandboxWrap.hidden = true;
     sandboxToggle.textContent = 'Tester en live';
 
-// Aperçu iframe unique sandbox="" + bac à sable live HTML/CSS
+    // Aperçu iframe unique sandbox="" + bac à sable live HTML/CSS
     const rawPreview = String(fiche.previewHtml || '').trim();
     if (rawPreview) {
       previewWrap.hidden = false;
       sandboxToggle.hidden = false;
       sandboxInput.value = rawPreview;
-      // Force le chargement après affichage du <dialog> (évite l'iframe blanche après Échap)
       previewFrame.removeAttribute('srcdoc');
       requestAnimationFrame(() => {
         previewFrame.srcdoc = buildSandboxDocument(rawPreview);
@@ -513,7 +515,7 @@ function getRelatedCards(fiche) {
       sandboxInput.value = '';
     }
 
-// Notes perso synchronisées
+    // Notes perso synchronisées
     noteInput.value = (appState.userData.notes || {})[fiche.id] || '';
     noteStatus.textContent = '';
 
@@ -553,8 +555,8 @@ function getRelatedCards(fiche) {
     }
   }
 
-  // Chargement complet d'une fiche UNIQUEMENT au clic (+ cache Map)
-  openCardModalById = async (id) => {
+  // Chargement complet d'une fiche UNIQUEMENT au clic (+ cache Map + lien direct #fiche=id)
+  async function openCardModalById(id) {
     if (!id) return;
     let fiche = appState.ficheCache.get(id);
     if (!fiche) {
@@ -568,9 +570,22 @@ function getRelatedCards(fiche) {
     }
 
     saveRecentId(fiche.id);
+    const targetHash = `#fiche=${encodeURIComponent(fiche.id)}`;
+    if (window.location.hash !== targetHash) {
+      history.replaceState(null, '', targetHash);
+    }
     if (!modal.open) modal.showModal();
     renderModalContent(fiche);
-  };
+  }
+
+  function openFromHash() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#fiche=')) return;
+    const fid = decodeURIComponent(hash.slice('#fiche='.length)).trim();
+    if (!fid) return;
+    if (modal.open && viewState.activeFiche?.id === fid) return;
+    openCardModalById(fid);
+  }
 
   async function loadIndex(clearCache = false) {
     if (clearCache) appState.ficheCache.clear();
@@ -584,16 +599,19 @@ function getRelatedCards(fiche) {
     }
   }
 
-// --- Événements de la modale ---
-  modalClose?.addEventListener('click', () => modal.close());
-  modal?.addEventListener('close', () => {
-    previewFrame.removeAttribute('srcdoc');
-  });
-  modal?.addEventListener('click', (e) => {
-    if (e.target === modal) modal.close();
+  // --- Événements recherche, filtres et tri ---
+  searchInput?.addEventListener('input', () => {
+    const val = searchInput.value;
+    clearBtn.hidden = !val;
+    clearTimeout(viewState.searchTimer);
+    viewState.searchTimer = setTimeout(() => {
+      viewState.query = val;
+      renderCards(true);
+    }, 120);
   });
 
   clearBtn?.addEventListener('click', () => {
+    clearTimeout(viewState.searchTimer);
     searchInput.value = '';
     viewState.query = '';
     clearBtn.hidden = true;
@@ -607,6 +625,11 @@ function getRelatedCards(fiche) {
       viewState.lang = chip.dataset.lang;
       renderCards(true);
     });
+  });
+
+  sortSelect?.addEventListener('change', () => {
+    viewState.sort = sortSelect.value || 'relevance';
+    renderCards(true);
   });
 
   function bindToggleChip(btn, prop) {
@@ -635,6 +658,12 @@ function getRelatedCards(fiche) {
 
   // --- Événements de la modale ---
   modalClose?.addEventListener('click', () => modal.close());
+  modal?.addEventListener('close', () => {
+    previewFrame.removeAttribute('srcdoc');
+    if (window.location.hash.startsWith('#fiche=')) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  });
   modal?.addEventListener('click', (e) => {
     if (e.target === modal) modal.close();
   });
@@ -767,6 +796,7 @@ function getRelatedCards(fiche) {
   return {
     loadIndex,
     openCardModalById,
+    openFromHash,
     renderCards,
     applyMobileCols,
     focusSearch() {
@@ -775,6 +805,7 @@ function getRelatedCards(fiche) {
     },
     clearSearchIfFocused() {
       if (document.activeElement === searchInput && searchInput.value) {
+        clearTimeout(viewState.searchTimer);
         searchInput.value = '';
         viewState.query = '';
         clearBtn.hidden = true;

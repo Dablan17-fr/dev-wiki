@@ -87,21 +87,6 @@
     "previewHtml": ""
   },
   {
-    "id": "html-form-validation",
-    "lang": "html",
-    "title": "Valider un formulaire nativement en HTML5",
-    "intents": [
-      "valider un formulaire html sans js",
-      "champ obligatoire html",
-      "verifier email formulaire",
-      "attribut required pattern html",
-      "validation native input"
-    ],
-    "summary": "Les attributs required, type et pattern vérifient la saisie avant l'envoi du formulaire sans écrire de JavaScript. Idéal comme première couche de contrôle côté client.",
-    "code": "<!-- Formulaire avec validation intégrée au navigateur -->\n<form action=\"/register\" method=\"post\">\n  <label for=\"user-email\">E-mail</label>\n  <input id=\"user-email\" name=\"email\" type=\"email\" required placeholder=\"nom@exemple.fr\">\n\n  <label for=\"user-code\">Code postal (5 chiffres)</label>\n  <input id=\"user-code\" name=\"zipCode\" type=\"text\" pattern=\"[0-9]{5}\" required>\n\n  <button type=\"submit\">Valider</button>\n</form>",
-    "previewHtml": "<style>.f{display:flex;flex-direction:column;gap:8px;max-width:260px;background:#F7F4EF;padding:12px;border:1px solid #EFEAE1;border-radius:8px;font-family:sans-serif;color:#22211F;font-size:13px}.f input{padding:6px 8px;border:1px solid #22211F;border-radius:4px;background:#fff}.f input:invalid{border-color:#C45B3B}.f button{background:#C45B3B;color:#F7F4EF;border:none;padding:7px;border-radius:4px;font-weight:600;cursor:pointer}</style><form class='f'><label>E-mail<br><input type='email' required placeholder='nom@exemple.fr'></label><label>Code postal (5 chiffres)<br><input type='text' pattern='[0-9]{5}' required placeholder='75001'></label><button type='submit'>Tester la validation</button></form>"
-  },
-  {
     "id": "html-responsive-image",
     "lang": "html",
     "title": "Image responsive avec légende et lazy loading",
@@ -115,21 +100,6 @@
     "summary": "Associer figure, figcaption et loading=\"lazy\" structure l'image sémantiquement tout en différant son chargement. Renseigner width et height évite les décalages de mise en page.",
     "code": "<!-- Image fluide avec légende et chargement différé -->\n<figure class=\"media-card\">\n  <img\n    src=\"photo.webp\"\n    alt=\"Atelier de prototypage électronique\"\n    width=\"800\"\n    height=\"450\"\n    loading=\"lazy\"\n  >\n  <figcaption>Vue de l'atelier — format 16:9 optimisé.</figcaption>\n</figure>",
     "previewHtml": "<style>.mc{margin:0;max-width:280px;background:#EFEAE1;padding:10px;border-radius:8px;font-family:sans-serif;color:#22211F}.mc img{display:block;width:100%;height:auto;border-radius:6px}.mc figcaption{margin-top:8px;font-size:12px;color:#22211F}</style><figure class='mc'><img src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 140%22><rect width=%22320%22 height=%22140%22 fill=%22%2322211F%22/><circle cx=%22250%22 cy=%2245%22 r=%2222%22 fill=%22%23C45B3B%22/><polygon points=%220,140 110,55 210,140%22 fill=%22%23F7F4EF%22 opacity=%220.2%22/><text x=%2218%22 y=%2282%22 fill=%22%23F7F4EF%22 font-family=%22sans-serif%22 font-size=%2216%22>Image 16:9</text></svg>' alt='Aperçu responsive' width='320' height='140' loading='lazy'><figcaption>Légende liée à l'image via &lt;figcaption&gt;.</figcaption></figure>"
-  },
-  {
-    "id": "html-semantic-table",
-    "lang": "html",
-    "title": "Tableau de données structuré et accessible",
-    "intents": [
-      "faire un tableau html",
-      "balises table thead tbody",
-      "tableau accessible scope",
-      "ajouter titre tableau caption",
-      "entete tableau html"
-    ],
-    "summary": "Séparer caption, thead et tbody avec l'attribut scope rend un tableau lisible par les navigateurs et les lecteurs d'écran. À réserver aux données tabulaires, jamais à la mise en page.",
-    "code": "<!-- Tableau structuré pour les lecteurs d'écran -->\n<table>\n  <caption>Comparatif des serveurs LAN</caption>\n  <thead>\n    <tr>\n      <th scope=\"col\">Machine</th>\n      <th scope=\"col\">RAM</th>\n      <th scope=\"col\">Statut</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th scope=\"row\">NUC-01</th>\n      <td>16 Go</td>\n      <td>En ligne</td>\n    </tr>\n    <tr>\n      <th scope=\"row\">NUC-02</th>\n      <td>32 Go</td>\n      <td>Veille</td>\n    </tr>\n  </tbody>\n</table>",
-    "previewHtml": "<style>.t{width:100%;border-collapse:collapse;font-family:sans-serif;font-size:13px;color:#22211F;background:#F7F4EF}.t caption{font-weight:700;text-align:left;margin-bottom:6px;color:#C45B3B}.t th,.t td{padding:7px 10px;border:1px solid #EFEAE1;text-align:left}.t thead th{background:#22211F;color:#F7F4EF}.t tbody tr:nth-child(even){background:#EFEAE1}</style><table class='t'><caption>Serveurs LAN</caption><thead><tr><th scope='col'>Machine</th><th scope='col'>RAM</th><th scope='col'>Statut</th></tr></thead><tbody><tr><th scope='row'>NUC-01</th><td>16 Go</td><td>En ligne</td></tr><tr><th scope='row'>NUC-02</th><td>32 Go</td><td>Veille</td></tr></tbody></table>"
   },
   {
     "id": "html-datalist-autocomplete",
@@ -160,20 +130,6 @@
     "summary": "Les variables CSS centralisent couleurs, rayons et espacements dans :root pour maintenir une charte cohérente et changer de thème facilement.",
     "code": "/* Variables globales définies sur :root */\n:root {\n  --bg-surface: #F7F4EF;\n  --accent-color: #C45B3B;\n  --text-main: #22211F;\n  --radius-md: 8px;\n}\n\n.notice-box {\n  background: var(--bg-surface);\n  color: var(--text-main);\n  border-left: 4px solid var(--accent-color);\n  border-radius: var(--radius-md);\n  padding: 12px 16px;\n}",
     "previewHtml": "<style>:root{--bg:#F7F4EF;--acc:#C45B3B;--txt:#22211F;--rad:8px}.nb{background:var(--bg);color:var(--txt);border-left:4px solid var(--acc);border-radius:var(--rad);padding:12px 14px;font-family:sans-serif;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.sw{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:6px}</style><div class='nb'><span class='sw'></span>Style piloté par <strong>var(--accent-color)</strong> et <strong>var(--bg-surface)</strong>.</div>"
-  },
-  {
-    "id": "css-position-sticky",
-    "lang": "css",
-    "title": "Élément collant au défilement (position: sticky)",
-    "intents": [
-      "menu qui reste en haut au scroll",
-      "header collant css",
-      "position sticky css",
-      "fixer barre pendant defilement"
-    ],
-    "summary": "position: sticky garde un élément dans le flux normal puis le colle à la distance définie (ex. top: 0) dès que l'utilisateur fait défiler son conteneur parent.",
-    "code": "/* L'élément reste collé en haut lors du défilement de son parent */\n.sticky-header {\n  position: sticky;\n  top: 0;\n  background: #22211F;\n  color: #F7F4EF;\n  padding: 10px 14px;\n  z-index: 10;\n}",
-    "previewHtml": "<style>.sc{height:115px;overflow-y:auto;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;font-family:sans-serif;font-size:13px;color:#22211F}.sh{position:sticky;top:0;background:#22211F;color:#F7F4EF;padding:8px 12px;font-weight:600}.sp{padding:10px 12px;margin:0;line-height:1.5}</style><div class='sc'><div class='sh'>En-tête sticky (fais défiler ↓)</div><p class='sp'>Ligne 1 : contenu du bloc.<br>Ligne 2 : continue à défiler.<br>Ligne 3 : la barre reste collée.<br>Ligne 4 : fin de l'aperçu.</p></div>"
   },
   {
     "id": "css-button-hover-transition",
@@ -221,20 +177,6 @@
     "previewHtml": ""
   },
   {
-    "id": "js-localstorage-json",
-    "lang": "js",
-    "title": "Sauvegarder un objet dans localStorage",
-    "intents": [
-      "sauvegarder donnees navigateur js",
-      "stocker objet localstorage",
-      "json stringify parse localstorage",
-      "garder preferences utilisateur apres rechargement"
-    ],
-    "summary": "localStorage ne stocke que des chaînes de caractères : on utilise JSON.stringify pour enregistrer un objet ou un tableau, et JSON.parse pour le relire.",
-    "code": "const storageKey = 'user_settings';\nconst settings = { theme: 'dark', fontSize: 16 };\n\n// Enregistrer un objet en le sérialisant en JSON\nlocalStorage.setItem(storageKey, JSON.stringify(settings));\n\n// Lire et parser les données avec valeur par défaut\nconst rawData = localStorage.getItem(storageKey);\nconst savedSettings = rawData ? JSON.parse(rawData) : { theme: 'light', fontSize: 14 };",
-    "previewHtml": ""
-  },
-  {
     "id": "py-list-comprehension",
     "lang": "python",
     "title": "Créer et filtrer une liste (compréhension de liste)",
@@ -275,21 +217,6 @@
     "summary": "Le bloc try/except intercepte une exception précise (comme ValueError) pour empêcher l'arrêt du script. Le bloc else ne s'exécute que si aucune erreur n'est survenue.",
     "code": "def parse_port(raw_value):\n    # Convertir en entier en gérant les saisies invalides\n    try:\n        port = int(raw_value)\n    except ValueError:\n        print(\"Erreur : le port doit être un nombre entier.\")\n        return None\n    else:\n        return port\n\nprint(parse_port(\"8080\"))  # 8080",
     "previewHtml": ""
-  },
-  {
-    "id": "html-dialog-modal",
-    "lang": "html",
-    "title": "Fenêtre modale native avec <dialog>",
-    "intents": [
-      "creer une fenetre modale html",
-      "balise dialog html5",
-      "popup native sans bibliotheque",
-      "boite de dialogue accessible html",
-      "ouvrir fermer modale dialog"
-    ],
-    "summary": "La balise <dialog> crée une fenêtre modale native qui gère automatiquement le calque de fond (::backdrop) et la fermeture avec la touche Échap lorsqu'elle est ouverte via showModal().",
-    "code": "<!-- Modale native avec fermeture sans JS grâce à method=\"dialog\" -->\n<dialog id=\"confirm-modal\" aria-labelledby=\"modal-title\">\n  <h2 id=\"modal-title\">Supprimer le fichier ?</h2>\n  <p>Cette action est irréversible.</p>\n  <form method=\"dialog\">\n    <button value=\"cancel\">Annuler</button>\n    <button value=\"confirm\">Confirmer</button>\n  </form>\n</dialog>",
-    "previewHtml": "<style>.stage{background:#EFEAE1;padding:18px;border-radius:8px;font-family:sans-serif}.dlg{position:static;margin:0 auto;max-width:250px;background:#F7F4EF;color:#22211F;border:1px solid #22211F;border-radius:8px;padding:14px;box-shadow:0 8px 20px rgba(34,33,31,.18)}.dlg h3{margin:0 0 6px;font-size:14px}.dlg p{margin:0 0 12px;font-size:12px;opacity:.85}.actions{display:flex;justify-content:flex-end;gap:8px}.btn-sec{background:#EFEAE1;color:#22211F;border:1px solid #22211F;padding:5px 10px;border-radius:4px;font-size:12px}.btn-pri{background:#C45B3B;color:#F7F4EF;border:none;padding:5px 10px;border-radius:4px;font-size:12px;font-weight:600}</style><div class='stage'><dialog open class='dlg'><h3>Supprimer le fichier ?</h3><p>Rendu visuel d'une balise &lt;dialog&gt;.</p><div class='actions'><button type='button' class='btn-sec'>Annuler</button><button type='button' class='btn-pri'>Confirmer</button></div></dialog></div>"
   },
   {
     "id": "html-aria-label-button",
@@ -352,21 +279,6 @@
     "previewHtml": "<style>.mq{display:grid;grid-template-columns:1fr;gap:8px;background:#EFEAE1;padding:10px;border-radius:8px;font-family:sans-serif;font-size:12px}.side{background:#22211F;color:#F7F4EF;padding:10px;border-radius:5px}.main{background:#F7F4EF;color:#22211F;border-left:3px solid #C45B3B;padding:10px;border-radius:5px}@media (min-width:260px){.mq{grid-template-columns:95px 1fr}}</style><div class='mq'><div class='side'>Sidebar</div><div class='main'>Contenu principal (passe en 2 colonnes dès que la largeur suffit)</div></div>"
   },
   {
-    "id": "css-clamp-fluid-typography",
-    "lang": "css",
-    "title": "Typographie fluide sans media query avec clamp()",
-    "intents": [
-      "taille texte responsive css",
-      "fonction clamp css",
-      "police fluide vw rem",
-      "titre adaptatif sans media query",
-      "min prefere max css"
-    ],
-    "summary": "clamp(min, idéale, max) calcule une taille fluide qui s'adapte à la largeur de l'écran tout en restant bloquée entre un plancher et un plafond. Idéal pour les titres et les marges.",
-    "code": "/* Taille minimale 1.25rem, fluide à 4vw, plafonnée à 2.5rem */\n.hero-title {\n  font-size: clamp(1.25rem, 1rem + 2.5vw, 2.5rem);\n  line-height: 1.2;\n}\n\n/* Marge intérieure fluide selon la largeur d'écran */\n.section-box {\n  padding: clamp(16px, 4vw, 48px);\n}",
-    "previewHtml": "<style>.cl{background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:clamp(10px,3vw,20px);font-family:sans-serif;color:#22211F}.cl h3{margin:0 0 6px;color:#C45B3B;font-size:clamp(1.1rem,3.5vw,1.6rem);line-height:1.2}.cl p{margin:0;font-size:12px}</style><div class='cl'><h3>Titre fluide avec clamp()</h3><p>La taille s'ajuste entre un minimum et un maximum sans aucune media query.</p></div>"
-  },
-  {
     "id": "css-aspect-ratio-object-fit",
     "lang": "css",
     "title": "Proportions fixes avec aspect-ratio et object-fit",
@@ -380,21 +292,6 @@
     "summary": "La propriété aspect-ratio réserve l'espace exact d'un média avant son chargement, évitant les sauts de mise en page (CLS). Associée à object-fit: cover, elle remplit le cadre sans jamais étirer l'image.",
     "code": "/* Cadre verrouillé en 16/9 même avant le chargement de l'image */\n.media-card {\n  aspect-ratio: 16 / 9;\n  overflow: hidden;\n  border-radius: 8px;\n}\n\n/* Remplit le cadre sans distorsion en recadrant depuis le haut */\n.media-card img {\n  width: 100%;\n  height: 100%;\n  display: block;\n  object-fit: cover;\n  object-position: center 25%;\n}",
     "previewHtml": "<style>body{margin:0;padding:16px;background:#F7F4EF;font-family:system-ui,sans-serif;color:#22211F}.row{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}.box{background:#EFEAE1;border:1px solid #D8D1C5;border-radius:8px;padding:8px}.frame{width:100%;overflow:hidden;border-radius:6px;background:#22211F;display:block}.r16{aspect-ratio:16/9}.r1{aspect-ratio:1/1}.frame svg{width:100%;height:100%;display:block}.lbl{margin-top:6px;font-size:12px;font-family:ui-monospace,monospace;color:#4D4A45}.lbl b{color:#C45B3B}</style><div class=\"row\"><div class=\"box\"><div class=\"frame r16\"><svg viewBox=\"0 0 320 180\" preserveAspectRatio=\"xMidYMid slice\"><rect width=\"320\" height=\"180\" fill=\"#2E2C29\"/><circle cx=\"160\" cy=\"90\" r=\"58\" fill=\"#C45B3B\"/><path d=\"M0 150 L110 85 L210 140 L320 75 L320 180 L0 180 Z\" fill=\"#EFEAE1\" opacity=\"0.22\"/></svg></div><div class=\"lbl\"><b>16 / 9</b> · object-fit: cover</div></div><div class=\"box\"><div class=\"frame r1\"><svg viewBox=\"0 0 180 180\" preserveAspectRatio=\"xMidYMid meet\"><rect width=\"180\" height=\"180\" fill=\"#2E2C29\"/><circle cx=\"90\" cy=\"90\" r=\"52\" fill=\"#C45B3B\"/><rect x=\"48\" y=\"76\" width=\"84\" height=\"28\" rx=\"6\" fill=\"#F7F4EF\" opacity=\"0.9\"/></svg></div><div class=\"lbl\"><b>1 / 1</b> · aspect-ratio</div></div></div>"
-  },
-  {
-    "id": "js-formdata-read",
-    "lang": "js",
-    "title": "Lire facilement un formulaire avec FormData",
-    "intents": [
-      "recuperer champs formulaire javascript",
-      "utiliser FormData js",
-      "convertir formulaire en objet js",
-      "evenement submit preventDefault",
-      "lire inputs sans getElementById"
-    ],
-    "summary": "FormData extrait automatiquement tous les champs nommés (attribut name) d'un formulaire lors de l'événement submit, et Object.fromEntries() les convertit en un objet JS exploitable.",
-    "code": "const profileForm = document.querySelector('#profile-form');\n\nprofileForm.addEventListener('submit', (event) => {\n  // Empêcher le rechargement de la page\n  event.preventDefault();\n\n  // Lire tous les champs possédant un attribut name\n  const formData = new FormData(profileForm);\n  const payload = Object.fromEntries(formData.entries());\n\n  console.log(payload); // { username: 'alex', role: 'admin' }\n});",
-    "previewHtml": ""
   },
   {
     "id": "js-classlist-toggle",
@@ -424,21 +321,6 @@
     ],
     "summary": "Pour afficher des données externes ou saisies par l'utilisateur, crée tes balises avec document.createElement() et insère le texte via textContent plutôt que innerHTML afin d'empêcher toute injection XSS.",
     "code": "function appendSafeComment(listElement, authorName, messageText) {\n  const item = document.createElement('li');\n  const author = document.createElement('strong');\n  const body = document.createElement('p');\n\n  // textContent échappe automatiquement les balises <script> malveillantes\n  author.textContent = authorName;\n  body.textContent = messageText;\n\n  item.append(author, body);\n  listElement.append(item);\n}",
-    "previewHtml": ""
-  },
-  {
-    "id": "js-debounce-input",
-    "lang": "js",
-    "title": "Limiter les appels sur une saisie (debounce)",
-    "intents": [
-      "debounce javascript champ recherche",
-      "attendre fin de frappe input js",
-      "eviter trop appels api recherche",
-      "setTimeout clearTimeout saisie",
-      "optimiser evenement input js"
-    ],
-    "summary": "Une fonction debounce retarde l'exécution d'un traitement tant que l'utilisateur continue de taper ou de redimensionner la fenêtre, évitant ainsi de saturer le navigateur ou un serveur.",
-    "code": "function debounce(callback, delayMs = 300) {\n  let timerId;\n  return (...args) => {\n    // Annuler le minuteur précédent à chaque nouvelle frappe\n    clearTimeout(timerId);\n    timerId = setTimeout(() => callback(...args), delayMs);\n  };\n}\n\nconst searchInput = document.querySelector('#search');\nconst runSearch = debounce((query) => {\n  console.log('Recherche lancée pour :', query);\n}, 350);\n\nsearchInput.addEventListener('input', (event) => runSearch(event.target.value));",
     "previewHtml": ""
   },
   {
@@ -472,36 +354,6 @@
     "previewHtml": ""
   },
   {
-    "id": "html-popover-api",
-    "lang": "html",
-    "title": "Infobulle et menu natifs avec l'attribut popover",
-    "intents": [
-      "creer un popover html sans javascript",
-      "attribut popover et popovertarget",
-      "infobulle native html5",
-      "menu deroulant leger qui se ferme au clic dehors",
-      "fermer popover touche echap"
-    ],
-    "summary": "L'attribut popover affiche un panneau flottant au-dessus de toute la page (top layer) sans écrire de JavaScript. Il se ferme automatiquement avec la touche Échap ou un clic extérieur.",
-    "code": "<!-- Déclencheur relié au popover via son id -->\n<button type=\"button\" popovertarget=\"help-panel\">\n  Afficher l'aide\n</button>\n\n<!-- Panneau flottant natif -->\n<div id=\"help-panel\" popover>\n  <p>Astuce : appuie sur Échap ou clique ailleurs pour fermer.</p>\n  <button type=\"button\" popovertarget=\"help-panel\" popovertargetaction=\"hide\">\n    Fermer\n  </button>\n</div>",
-    "previewHtml": "<style>.pv-wrap{background:#EFEAE1;padding:16px;border-radius:8px;font-family:sans-serif;text-align:center}.pv-btn{background:#C45B3B;color:#F7F4EF;border:none;padding:8px 14px;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer}.pv-box{background:#F7F4EF;color:#22211F;border:1px solid #22211F;border-radius:8px;padding:14px 16px;max-width:250px;font-family:sans-serif;font-size:13px;box-shadow:0 8px 20px rgba(34,33,31,.2)}.pv-box p{margin:0 0 10px}.pv-close{background:#22211F;color:#F7F4EF;border:none;padding:5px 10px;border-radius:4px;font-size:12px;cursor:pointer}</style><div class='pv-wrap'><button type='button' class='pv-btn' popovertarget='demo-pop'>Ouvrir le popover</button><div id='demo-pop' class='pv-box' popover><p>Panneau natif sans JS : clique dehors ou appuie sur Échap.</p><button type='button' class='pv-close' popovertarget='demo-pop' popovertargetaction='hide'>Fermer</button></div></div>"
-  },
-  {
-    "id": "html-picture-source",
-    "lang": "html",
-    "title": "Servir le bon format ou recadrage avec <picture>",
-    "intents": [
-      "balise picture et source html",
-      "image avif webp avec fallback jpg",
-      "changer image selon taille ecran html",
-      "art direction responsive picture",
-      "optimiser poids images html5"
-    ],
-    "summary": "La balise <picture> permet au navigateur de choisir la première <source> compatible (format AVIF/WebP ou règle media) tout en gardant un <img> de secours obligatoire.",
-    "code": "<!-- Choix automatique du meilleur format et recadrage selon l'écran -->\n<picture>\n  <source media=\"(min-width: 768px)\" srcset=\"banner-wide.avif\" type=\"image/avif\">\n  <source media=\"(min-width: 768px)\" srcset=\"banner-wide.webp\" type=\"image/webp\">\n  <source srcset=\"banner-mobile.webp\" type=\"image/webp\">\n  <img src=\"banner-fallback.jpg\" alt=\"Poste de travail minimaliste\" width=\"800\" height=\"400\" loading=\"lazy\">\n</picture>",
-    "previewHtml": "<style>.pic-card{background:#EFEAE1;padding:10px;border-radius:8px;font-family:sans-serif;color:#22211F;font-size:12px}.pic-card img{display:block;width:100%;height:auto;border-radius:6px}.pic-note{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.pic-tag{background:#F7F4EF;border:1px solid #22211F;padding:2px 7px;border-radius:4px;font-weight:600;font-size:11px}</style><div class='pic-card'><picture><source media='(min-width:300px)' srcset='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 360 110%22><rect width=%22360%22 height=%22110%22 fill=%22%2322211F%22/><rect x=%2216%22 y=%2216%22 width=%2280%22 height=%2278%22 rx=%226%22 fill=%22%23C45B3B%22/><text x=%22114%22 y=%2260%22 fill=%22%23F7F4EF%22 font-family=%22sans-serif%22 font-size=%2215%22>Source large (&ge;300px)</text></svg>'><img src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 220 110%22><rect width=%22220%22 height=%22110%22 fill=%22%23C45B3B%22/><text x=%2220%22 y=%2260%22 fill=%22%23F7F4EF%22 font-family=%22sans-serif%22 font-size=%2214%22>Fallback mobile</text></svg>' alt='Aperçu adaptatif' width='360' height='110'></picture><div class='pic-note'><span class='pic-tag'>AVIF</span><span class='pic-tag'>WebP</span><span class='pic-tag'>Fallback &lt;img&gt;</span></div></div>"
-  },
-  {
     "id": "html-link-download-noopener",
     "lang": "html",
     "title": "Liens sécurisés (rel=\"noopener noreferrer\") et téléchargement",
@@ -515,21 +367,6 @@
     "summary": "L'attribut download déclenche le téléchargement direct d'un fichier de même origine avec un nom personnalisé. Sur tout lien target=\"_blank\", ajoute rel=\"noopener noreferrer\" pour couper l'accès à window.opener et masquer l'URL d'origine.",
     "code": "<!-- Téléchargement direct d'un fichier interne avec nom personnalisé -->\n<a href=\"/assets/cheatsheet.pdf\" download=\"dev-wiki-cheatsheet.pdf\">\n  Télécharger la fiche (PDF)\n</a>\n\n<!-- Lien externe dans un nouvel onglet sécurisé -->\n<a href=\"https://developer.mozilla.org\" target=\"_blank\" rel=\"noopener noreferrer\">\n  Documentation MDN\n</a>",
     "previewHtml": "<style>.lk-box{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:sans-serif;font-size:13px}.lk-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#EFEAE1;padding:8px 10px;border-radius:6px}.lk-item a{color:#22211F;font-weight:600;text-decoration:underline;text-decoration-color:#C45B3B}.lk-badge{background:#22211F;color:#F7F4EF;font-size:11px;padding:2px 7px;border-radius:4px;white-space:nowrap}</style><div class='lk-box'><div class='lk-item'><a href='data:text/plain;charset=utf-8,dev-wiki' download='notes.txt'>Télécharger notes.txt</a><span class='lk-badge'>download</span></div><div class='lk-item'><a href='https://developer.mozilla.org' target='_blank' rel='noopener noreferrer'>Documentation MDN ↗</a><span class='lk-badge'>noopener noreferrer</span></div></div>"
-  },
-  {
-    "id": "html-time-abbr",
-    "lang": "html",
-    "title": "Baliser dates (<time>) et sigles (<abbr>)",
-    "intents": [
-      "balise time datetime html",
-      "definir acronyme sigle abbr title",
-      "date lisible par moteur de recherche html",
-      "infobulle signification abreviation html",
-      "semantique date et duree html5"
-    ],
-    "summary": "<time> associe une date ou une durée lisible par les machines (format ISO dans datetime) à un texte humain. <abbr title=\"...\"> précise le développement complet d'un sigle au survol et pour les outils d'assistance.",
-    "code": "<!-- Date machine ISO + sigles explicités -->\n<p>\n  Mis à jour le <time datetime=\"2026-12-09\">9 décembre 2026</time>\n  (temps de lecture : <time datetime=\"PT3M\">3 min</time>).\n</p>\n<p>\n  Toutes les requêtes transitent en\n  <abbr title=\"HyperText Transfer Protocol Secure\">HTTPS</abbr>\n  via une <abbr title=\"Application Programming Interface\">API</abbr> locale.\n</p>",
-    "previewHtml": "<style>.ta{background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:sans-serif;font-size:13px;color:#22211F;line-height:1.6}.ta p{margin:0 0 6px}.ta p:last-child{margin:0}.ta time{background:#EFEAE1;padding:2px 6px;border-radius:4px;font-weight:600}.ta abbr{text-decoration:underline dotted #C45B3B;text-underline-offset:3px;cursor:help;font-weight:600}</style><div class='ta'><p>Publié le <time datetime='2026-12-09'>9 décembre 2026</time> (<time datetime='PT3M'>3 min</time>).</p><p>Survole les sigles : <abbr title='HyperText Transfer Protocol Secure'>HTTPS</abbr> et <abbr title='Application Programming Interface'>API</abbr>.</p></div>"
   },
   {
     "id": "css-prefers-color-scheme",
@@ -618,21 +455,6 @@
     ],
     "summary": "Les classes natives URL et URLSearchParams lisent, modifient et encodent automatiquement les paramètres de requête sans bricolage de chaînes ni risques de caractères mal échappés.",
     "code": "// Construction sûre d'une URL d'API avec encodage automatique\nconst apiUrl = new URL(\"https://api.example.com/articles\");\napiUrl.searchParams.set(\"q\", \"sécurité web & http\");\napiUrl.searchParams.set(\"page\", \"2\");\napiUrl.searchParams.delete(\"draft\");\n\nconsole.log(apiUrl.toString());\n// https://api.example.com/articles?q=s%C3%A9curit%C3%A9+web+%26+http&page=2\n\n// Lecture des paramètres courants sous forme d'objet simple\nconst params = Object.fromEntries(apiUrl.searchParams);\nconsole.log(params.page); // \"2\"",
-    "previewHtml": ""
-  },
-  {
-    "id": "js-set-map",
-    "lang": "js",
-    "title": "Collections rapides sans doublons (Set & Map)",
-    "intents": [
-      "supprimer doublons tableau javascript set",
-      "difference map et objet javascript",
-      "utiliser Set et Map js",
-      "verifier presence rapide has set",
-      "dictionnaire cle valeur performant js"
-    ],
-    "summary": "Set stocke uniquement des valeurs uniques (idéal pour dédoublonner un tableau et tester l'appartenance en temps constant). Map associe n'importe quel type de clé à une valeur tout en conservant l'ordre d'insertion.",
-    "code": "// Dédoublonner un tableau en une ligne avec Set\nconst rawTags = ['html', 'css', 'html', 'js', 'css'];\nconst uniqueTags = [...new Set(rawTags)]; // ['html', 'css', 'js']\n\n// Associer des compteurs par catégorie avec Map\nconst tagCounts = new Map();\nfor (const tag of rawTags) {\n  tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);\n}\n\nfor (const [tag, count] of tagCounts) {\n  console.log(`${tag} : ${count}`);\n}",
     "previewHtml": ""
   },
   {
@@ -2297,20 +2119,6 @@
     "previewHtml": "<style>body{margin:0;padding:14px;background:#F7F4EF;color:#22211F;font-family:system-ui,sans-serif;font-size:13px}article{background:#EFEAE1;border-left:3px solid #C45B3B;border-radius:8px;padding:12px 14px;max-width:340px}p{margin:0 0 10px;line-height:1.45}time{font-weight:600;color:#C45B3B}abbr{text-decoration:underline dotted #22211F;cursor:help;font-weight:600}address{font-style:normal;font-size:12px;color:#5c564e}a{color:#22211F;font-weight:600}</style><article><p>Publié le <time datetime='2026-12-09'>9 décembre 2026</time> — Guide sur la sécurité <abbr title='Content Security Policy'>CSP</abbr>.</p><address>Contact rédaction : <a href='#'>dev@example.com</a></address></article>"
   },
   {
-    "id": "css-has-parent-selector",
-    "lang": "css",
-    "title": "Sélecteur parent conditionnel :has()",
-    "intents": [
-      "styliser un élément parent en css avec has",
-      "changer le style d'une carte quand une checkbox est cochée sans js",
-      "sélectionner un bloc contenant une image ou un input invalide",
-      "utiliser la pseudo-classe relationnelle :has en css3"
-    ],
-    "summary": "La pseudo-classe :has() cible un parent selon ses enfants ou son état interne, permettant des cartes réactives et des mises en page adaptatives en CSS pur.",
-    "code": ".task-card {\n  background: #EFEAE1;\n  border: 2px solid transparent;\n  transition: border-color 0.2s, opacity 0.2s;\n}\n\n/* Stylise la carte entière dès que sa case interne est cochée */\n.task-card:has(input:checked) {\n  border-color: #C45B3B;\n  opacity: 0.7;\n}\n\n.task-card:has(input:checked) span {\n  text-decoration: line-through;\n}",
-    "previewHtml": "<style>body{margin:0;padding:14px;background:#F7F4EF;color:#22211F;font-family:system-ui,sans-serif;font-size:13px}.list{display:grid;gap:8px;max-width:300px}.task-card{display:flex;align-items:center;gap:10px;background:#EFEAE1;border:2px solid #dfd7ca;border-radius:8px;padding:10px 12px;cursor:pointer;transition:border-color .2s,opacity .2s}.task-card input{accent-color:#C45B3B}.task-card:has(input:checked){border-color:#C45B3B;opacity:.7}.task-card:has(input:checked) span{text-decoration:line-through}</style><div class='list'><label class='task-card'><input type='checkbox' checked><span>Activer HTTPS local</span></label><label class='task-card'><input type='checkbox'><span>Tester le sélecteur :has()</span></label></div>"
-  },
-  {
     "id": "css-position-sticky-header",
     "lang": "css",
     "title": "En-tête collant avec position: sticky",
@@ -2564,7 +2372,7 @@
       "asyncio streams exemples"
     ],
     "summary": "Les streams dans asyncio permettent une communication réseau efficace en lisant et en écrivant de manière non bloquante, optimisant ainsi les performances pour les applications nécessitant des interactions multiples.",
-    "code": "import asyncio\n\ndef handle_client(reader, writer):\n    # Lecture des données envoyées par le client\n    data = await reader.read(100)\n    message = data.decode()\n    addr = writer.get_extra_info('peername')\n    print(f'Received {message} from {addr}')\n    \n    # Envoi d'une réponse au client\n    response = f'Echo: {message}'\n    writer.write(response.encode())\n    await writer.drain()\n    \n    # Fermeture de la connexion\n    print('Close the connection')\n    writer.close()\n    await writer.wait_closed()\n    \nasync def main():\n    server = await asyncio.start_server(handle_client, '127.0.0.1', 8888)\n    addr = server.sockets[0].getsockname()\n    print(f'Serving on {addr}')\n    \n    async with server:\n        await server.serve_forever()\n\nasyncio.run(main())",
+    "code": "import asyncio\n\nasync def handle_client(reader, writer):\n    # Lecture asynchrone des données envoyées par le client\n    data = await reader.read(100)\n    message = data.decode('utf-8')\n    addr = writer.get_extra_info('peername')\n    print(f'Reçu {message} depuis {addr}')\n\n    # Envoi de la réponse\n    writer.write(f'Echo: {message}'.encode('utf-8'))\n    await writer.drain()\n\n    # Fermeture propre de la connexion\n    writer.close()\n    await writer.wait_closed()\n\nasync def main():\n    server = await asyncio.start_server(handle_client, '127.0.0.1', 8888)\n    async with server:\n        await server.serve_forever()\n\nif __name__ == '__main__':\n    asyncio.run(main())",
     "previewHtml": ""
   },
   {
@@ -2582,34 +2390,6 @@
     "previewHtml": "<style>.preview{background:#F7F4EF;border:1px solid #EFEAE1;padding:10px}.title{color:#C45B3B;font-size:2em}.subtitle{color:#22211F;font-size:1.5em}.subsubtitle{color:#EFEAE1;font-size:1.2em}</style><div class=\"preview\"><h1 class=\"title\">Titre principal (h1)</h1><h2 class=\"subtitle\">Sous-titre important (h2)</h2><h3 class=\"subsubtitle\">Sous-sous-titre (h3)</h3></div>"
   },
   {
-    "id": "html-semantic-form-elements",
-    "lang": "html",
-    "title": "Éléments sémantiques pour les formulaires",
-    "intents": [
-      "éléments de formulaire html semantique",
-      "balises formulaires html5",
-      "utilisation label dans formulaire",
-      "accessibilité formulaire avec éléments sémantiques"
-    ],
-    "summary": "Les éléments sémantiques comme <form>, <fieldset>, <legend> et <label> améliorent la structure, l'accessibilité et le maintien des formulaires HTML5.",
-    "code": "<form action=\"/submit\" method=\"post\">\n  <fieldset>\n    <legend>Informations personnelles</legend>\n    <div>\n      <label for=\"name\">Nom:</label>\n      <input type=\"text\" id=\"name\" name=\"name\" required>\n    </div>\n    <div>\n      <label for=\"email\">Email:</label>\n      <input type=\"email\" id=\"email\" name=\"email\" required>\n    </div>\n  </fieldset>\n  <button type=\"submit\">Soumettre</button>\n</form>",
-    "previewHtml": "<style>.form-container{background:#F7F4EF;padding:20px;border-radius:8px;max-width:300px;margin:auto;font-family:sans-serif}.form-fieldset{border:none;padding:0}.form-legend{font-weight:bold;margin-bottom:10px}.form-label{display:block;margin-bottom:5px}.form-input{width:100%;padding:8px;border:1px solid #EFEAE1;border-radius:4px}.form-button{margin-top:20px;padding:10px 15px;background-color:#C45B3B;color:#F7F4EF;border:none;border-radius:4px;cursor:pointer}</style><div class=\"form-container\"><form action=\"/submit\" method=\"post\"><fieldset class=\"form-fieldset\"><legend class=\"form-legend\">Informations personnelles</legend><div><label for=\"name\" class=\"form-label\">Nom:</label><input type=\"text\" id=\"name\" name=\"name\" required class=\"form-input\"></div><div><label for=\"email\" class=\"form-label\">Email:</label><input type=\"email\" id=\"email\" name=\"email\" required class=\"form-input\"></div></fieldset><button type=\"submit\" class=\"form-button\">Soumettre</button></form></div>"
-  },
-  {
-    "id": "css-animation-keyframes",
-    "lang": "css",
-    "title": "Animations CSS avec keyframes personnalisés",
-    "intents": [
-      "animation css exemple",
-      "keyframes css syntaxe",
-      "transition vs animation css",
-      "infinite loop animation"
-    ],
-    "summary": "Les @keyframes en CSS permettent de définir des animations personnalisées pour les éléments, offrant un contrôle précis sur l'apparence et le comportement au fil du temps.",
-    "code": "/* Définir une animation avec keyframes */\n@keyframes colorChange {\n  from { background-color: #EFEAE1; }\n  to { background-color: #C45B3B; }\n}\n\n.animated-box {\n  width: 100px;\n  height: 100px;\n  animation: colorChange 2s infinite alternate;\n}",
-    "previewHtml": "<style>.box{width:100px;height:100px;background:#EFEAE1;animation:colorChange 2s infinite alternate}@keyframes colorChange{from{background-color:#EFEAE1}to{background-color:#C45B3B}}</style><div class=\"box\"></div>"
-  },
-  {
     "id": "js-event-listeners-multiple",
     "lang": "js",
     "title": "Ajout de multiples écouteurs d'événements à un élément",
@@ -2622,19 +2402,6 @@
     ],
     "summary": "L'utilisation de `addEventListener` permet d'ajouter facilement plusieurs écouteurs d'événements à un même élément, ce qui est utile pour gérer différentes interactions utilisateur sans interférences.",
     "code": "// Sélectionner l'élément\nconst element = document.getElementById('myElement');\n\n// Ajouter un écouteur pour le clic\nelement.addEventListener('click', function() {\n  console.log('Élément cliqué!');\n});\n\n// Ajouter un écouteur pour la touche 'Enter'\nelement.addEventListener('keydown', function(event) {\n  if (event.key === 'Enter') {\n    console.log(\"Touche 'Enter' pressée!\");\n  }\n});",
-    "previewHtml": ""
-  },
-  {
-    "id": "json-api-error-handling",
-    "lang": "json",
-    "title": "Gestion des erreurs dans les API JSON",
-    "intents": [
-      "gestion erreurs api json",
-      "erreur http json",
-      "code erreur json"
-    ],
-    "summary": "La gestion des erreurs dans les API JSON est essentielle pour assurer la robustesse et la fiabilité du service. Il est important de structurer correctement les réponses d'erreur, en utilisant des codes d'état HTTP appropriés et en fournissant des messages d'erreur clairs.",
-    "code": "{\n  \"status\": \"error\",\n  \"code\": 404,\n  \"message\": \"Resource not found\"\n}",
     "previewHtml": ""
   },
   {
@@ -2683,48 +2450,6 @@
     "previewHtml": ""
   },
   {
-    "id": "json-webhooks-signature",
-    "lang": "json",
-    "title": "Vérification de la signature des webhooks JSON",
-    "intents": [
-      "vérifier signature webhook json",
-      "authentification webhook json",
-      "sécurité webhook json",
-      "intégrité payload webhook json",
-      "validation webhook json"
-    ],
-    "summary": "La vérification de la signature d'un webhook JSON est essentielle pour s'assurer de l'intégrité et de l'authenticité des données reçues, prévenant ainsi les attaques par falsification.",
-    "code": "{\n  \"event\": \"payment\",\n  \"data\": {\n    \"id\": \"12345\",\n    \"amount\": 100\n  },\n  \"signature\": \"sha256=...\"\n}",
-    "previewHtml": ""
-  },
-  {
-    "id": "py-generators-context-manager",
-    "lang": "python",
-    "title": "Utilisation de générateurs comme gestionnaires de contexte en Python",
-    "intents": [
-      "générateur comme context manager python",
-      "gestionnaire de contexte avec yield",
-      "context manager sans __enter__ et __exit__"
-    ],
-    "summary": "En Python, les générateurs peuvent servir de gestionnaires de contexte grâce à l'utilisation de la syntaxe 'yield from'. Cela permet d'implémenter des ressources gérées automatiquement dans un bloc 'with', tout en conservant une logique claire et concise.",
-    "code": "# Définir un générateur comme gestionnaire de contexte\n\ndef managed_resource():\n    # Initialisation\n    print(\"Ressource initialisée\")\n    try:\n        yield \"Ressource active\"\n    finally:\n        # Nettoyage\n        print(\"Ressource nettoyée\")\n\n# Utiliser le générateur dans un bloc 'with'\nwith managed_resource() as resource:\n    print(resource)",
-    "previewHtml": ""
-  },
-  {
-    "id": "html-accessibility-landmarks",
-    "lang": "html",
-    "title": "Utilisation des landmarks pour l'accessibilité",
-    "intents": [
-      "utiliser section et article html",
-      "nav pour navigation principale",
-      "main pour contenu principal",
-      "aside pour informations complémentaires"
-    ],
-    "summary": "Les éléments landmarks (header, nav, main, aside, footer) aident les technologies d'assistance à naviguer efficacement sur une page en fournissant des points de repère clairs.",
-    "code": "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Landmarks Accessibility</title>\n  <style>\n    body { background-color: #F7F4EF; color: #22211F; font-family: Arial, sans-serif; }\n    header, footer { background-color: #EFEAE1; padding: 10px; text-align: center; }\n    nav { background-color: #C45B3B; color: white; padding: 10px; }\n    main { margin: 20px; }\n    aside { background-color: #EFEAE1; padding: 10px; margin-top: 20px; }\n  </style>\n</head>\n<body>\n  <header>\n    <h1>Mon Site</h1>\n  </header>\n  <nav>\n    <ul>\n      <li><a href=\"#\">Accueil</a></li>\n      <li><a href=\"#\">À propos</a></li>\n      <li><a href=\"#\">Contact</a></li>\n    </ul>\n  </nav>\n  <main>\n    <h2>Contenu Principal</h2>\n    <p>Ceci est le contenu principal de la page.</p>\n  </main>\n  <aside>\n    <h3>Informations Complémentaires</h3>\n    <p>Détails supplémentaires ici.</p>\n  </aside>\n  <footer>\n    <p>Pied de page du site.</p>\n  </footer>\n</body>\n</html>",
-    "previewHtml": "<style>body{background-color:#F7F4EF;color:#22211F;font-family:Arial,sans-serif}header,footer{background-color:#EFEAE1;padding:10px;text-align:center}nav{background-color:#C45B3B;color:white;padding:10px}main{margin:20px}aside{background-color:#EFEAE1;padding:10px;margin-top:20px}</style><header><h1>Mon Site</h1></header><nav><ul><li><a href=\"#\">Accueil</a></li><li><a href=\"#\">À propos</a></li><li><a href=\"#\">Contact</a></li></ul></nav><main><h2>Contenu Principal</h2><p>Ceci est le contenu principal de la page.</p></main><aside><h3>Informations Complémentaires</h3><p>Détails supplémentaires ici.</p></aside><footer><p>Pied de page du site.</p></footer>"
-  },
-  {
     "id": "css-gradient-backgrounds",
     "lang": "css",
     "title": "Création de fonds en dégradés CSS",
@@ -2768,21 +2493,6 @@
     "previewHtml": ""
   },
   {
-    "id": "html-form-autocomplete-off",
-    "lang": "html",
-    "title": "Désactiver l'autocomplétion dans les formulaires HTML",
-    "intents": [
-      "désactiver autocomplete html",
-      "attribut autocomplete off form",
-      "empêcher auto-suggestion formulaire",
-      "input sans historique de saisie",
-      "supprimer suggestions précédentes"
-    ],
-    "summary": "L'attribut `autocomplete=\"off\"` permet d'éviter que le navigateur ne propose des suggestions basées sur l'historique des saisies pour les champs de formulaires, améliorant ainsi la confidentialité et la sécurité.",
-    "code": "<form autocomplete=\"off\">\n  <label for=\"username\">Username:</label>\n  <input type=\"text\" id=\"username\" name=\"username\"><br><br>\n  <label for=\"password\">Password:</label>\n  <input type=\"password\" id=\"password\" name=\"password\"><br><br>\n  <button type=\"submit\">Submit</button>\n</form>",
-    "previewHtml": "<style>.form-container{background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:20px;font-family:system-ui,sans-serif;font-size:14px;color:#22211F}.form-container label{display:block;margin-bottom:5px}.form-container input{padding:8px;width:100%;margin-bottom:10px;border:1px solid #EFEAE1;border-radius:4px}.form-container button{background:#C45B3B;color:#F7F4EF;padding:10px 20px;border:none;border-radius:4px;cursor:pointer}</style><div class=\"form-container\"><label for=\"username\">Username:</label><input type=\"text\" id=\"username\" name=\"username\" autocomplete=\"off\"><br><br><label for=\"password\">Password:</label><input type=\"password\" id=\"password\" name=\"password\" autocomplete=\"off\"><br><br><button type=\"submit\">Submit</button></div>"
-  },
-  {
     "id": "css-grid-template-rows",
     "lang": "css",
     "title": "Utilisation de grid-template-rows pour la disposition des lignes",
@@ -2811,21 +2521,6 @@
     "summary": "L'événement keydown est déclenché lorsqu'une touche du clavier est pressée. Il permet de détecter les interactions utilisateur et d'intercepter ou de modifier le comportement par défaut des touches.",
     "code": "// Ajouter un écouteur d'événements keydown à l'élément document\n\ndocument.addEventListener('keydown', function(event) {\n  // Empêcher le comportement par défaut pour la touche 'Enter'\n  if (event.key === 'Enter') {\n    event.preventDefault();\n    console.log('Touche Enter pressée et action annulée');\n  }\n\n  // Afficher le code de la touche pressée\n  console.log('Code de la touche pressée :', event.code);\n});",
     "previewHtml": ""
-  },
-  {
-    "id": "html-embed-responsive-video",
-    "lang": "html",
-    "title": "Intégration de vidéos responsives avec l'élément <video>",
-    "intents": [
-      "intégrer vidéo responsive html",
-      "balise video responsive",
-      "responsive embed video html",
-      "ratio aspect vidéo responsive",
-      "embed vidéo adaptative"
-    ],
-    "summary": "Pour intégrer une vidéo responsive dans un site web, utiliser un conteneur avec des styles CSS pour maintenir le ratio d'aspect et s'adapter à différentes tailles d'écran.",
-    "code": "<div class=\"video-container\">\n  <video controls width=\"100%\" height=\"auto\">\n    <source src=\"movie.mp4\" type=\"video/mp4\">\n    Votre navigateur ne prend pas en charge la balise vidéo.\n  </video>\n</div>",
-    "previewHtml": "<style>.video-container{position:relative;width:100%;max-width:600px;margin:20px auto}.video-container::before{content:'';display:block;padding-top:56.25%}.video-container video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;border-radius:8px}</style><div class=\"video-container\"><video controls width=\"100%\" height=\"auto\"><source src=\"data:video/mp4;base64,AAAAIGZ0eXBtcDQyAAAAAG1wNDJfcmVhAAAABGJ0aAAAACJtZGF0YQAAAAAAAAAA\" type=\"video/mp4\">Votre navigateur ne prend pas en charge la balise vidéo.</video></div>"
   },
   {
     "id": "css-text-shadow-box-shadow-comparison",
@@ -2857,36 +2552,6 @@
     "previewHtml": ""
   },
   {
-    "id": "py-logging-to-file",
-    "lang": "python",
-    "title": "Journalisation des messages vers un fichier en Python",
-    "intents": [
-      "comment logger dans un fichier python",
-      "journalisation fichier python",
-      "écriture log python",
-      "configuration logging python",
-      "ajout handler fichier python"
-    ],
-    "summary": "La bibliothèque standard de Python offre le module `logging` pour enregistrer des messages. Pour journaliser dans un fichier, configurez un `FileHandler` et ajoutez-le au logger. C'est utile pour le suivi des erreurs et du comportement de l'application.",
-    "code": "import logging\n\n# Configurer le logger\nlogger = logging.getLogger('my_logger')\nlogger.setLevel(logging.DEBUG)\n\n# Créer un handler qui écrit dans un fichier\nfile_handler = logging.FileHandler('app.log')\nfile_handler.setLevel(logging.DEBUG)\n\n# Créer un formatter et l'ajouter au handler\nformatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')\nfile_handler.setFormatter(formatter)\n\n# Ajouter le handler au logger\nlogger.addHandler(file_handler)\n\n# Utiliser le logger\nlogger.debug('Ceci est un message de niveau DEBUG')\nlogger.info('Ceci est un message de niveau INFO')\nlogger.warning('Ceci est un message de niveau WARNING')\nlogger.error('Ceci est un message de niveau ERROR')\nlogger.critical('Ceci est un message de niveau CRITICAL')",
-    "previewHtml": ""
-  },
-  {
-    "id": "html-form-validation-custom-messages",
-    "lang": "html",
-    "title": "Personnalisation des messages de validation des formulaires HTML",
-    "intents": [
-      "message d'erreur personnalisé formulaire html",
-      "validation form avec message custom",
-      "personaliser feedback utilisateur formulaire",
-      "custom error message input html5",
-      "ajouter texte erreur spécifique champ"
-    ],
-    "summary": "HTML5 permet de personnaliser les messages d'erreur des formulaires en utilisant l'attribut `title` pour chaque validation. Cela améliore la user experience en fournissant des feedbacks plus clairs et adaptés.",
-    "code": "<form id=\"myForm\" novalidate>\n  <label for=\"email\">Email:</label>\n  <input type=\"email\" id=\"email\" name=\"email\" required title=\"Veuillez entrer une adresse email valide\">\n  <button type=\"submit\">Submit</button>\n</form>",
-    "previewHtml": "<style>.form-container{background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:20px;width:300px;margin:auto;font-family:sans-serif}.form-container label{display:block;margin-bottom:5px;color:#22211F}.form-container input[type=\"email\"]:invalid{border-color:#C45B3B}.form-container button{background:#C45B3B;color:#F7F4EF;border:none;border-radius:4px;padding:8px 16px;cursor:pointer;margin-top:10px}.form-container button:hover{opacity:.9}</style><div class=\"form-container\"><form id=\"myForm\" novalidate><label for=\"email\">Email:</label><input type=\"email\" id=\"email\" name=\"email\" required title=\"Veuillez entrer une adresse email valide\"><button type=\"submit\">Submit</button></form></div>"
-  },
-  {
     "id": "js-event-prevent-default",
     "lang": "js",
     "title": "Annulation du comportement par défaut des événements en JavaScript",
@@ -2899,20 +2564,6 @@
     ],
     "summary": "La méthode preventDefault() empêche l'action par défaut liée à un événement, comme le chargement d'une page ou la soumission d'un formulaire. Elle est essentielle pour contrôler les interactions utilisateur.",
     "code": "// Annuler le comportement par défaut du clic sur un lien\nconst link = document.querySelector('a');\nlink.addEventListener('click', function(event) {\n  event.preventDefault(); // Empêche l'ouverture de la page cible\n  console.log('Lien cliqué, mais navigation empêchée.');\n});",
-    "previewHtml": ""
-  },
-  {
-    "id": "json-geojson-properties",
-    "lang": "json",
-    "title": "Utilisation des propriétés dans les objets GeoJSON",
-    "intents": [
-      "ajouter proprietes geojson",
-      "utiliser proprietes pour metadata geojson",
-      "exemples proprietes geojson",
-      "propriete description dans geojson"
-    ],
-    "summary": "Les propriétés dans les objets GeoJSON permettent d'ajouter des métadonnées ou des informations supplémentaires à chaque géométrie, facilitant ainsi l'enrichissement et la manipulation des données spatiales.",
-    "code": "{\n  \"type\": \"Feature\",\n  \"geometry\": {\n    \"type\": \"Point\",\n    \"coordinates\": [102.0, 0.5]\n  },\n  \"properties\": {\n    \"name\": \"Dôme de la Paix\",\n    \"description\": \"Site historique à Genève\",\n    \"year_built\": 1989,\n    \"architect\": \"Peter Zumthor\"\n  }\n}",
     "previewHtml": ""
   },
   {
@@ -2946,21 +2597,6 @@
     "previewHtml": "<style>.data-container{background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.data-item{padding:8px 12px;margin-bottom:6px;background:#EFEAE1;display:flex;justify-content:space-between;align-items:center;border-radius:4px}.data-label{font-weight:bold}</style><div class=\"data-container\"><div class=\"data-item\" data-category=\"books\" data-price=\"19.99\"><span class=\"data-label\">Catégorie:</span> Livres</div><div class=\"data-item\" data-category=\"electronics\" data-price=\"250.00\"><span class=\"data-label\">Catégorie:</span> Électronique</div></div>"
   },
   {
-    "id": "js-object-deep-clone",
-    "lang": "js",
-    "title": "Cloner des objets profonds en JavaScript",
-    "intents": [
-      "cloner objet profond js",
-      "deep copy object js",
-      "javascript clone nested objects",
-      "recursif clone objet js",
-      "dupliquer objet complet js"
-    ],
-    "summary": "La clonage d'objets profonds en JavaScript nécessite une approche récursive pour dupliquer tous les niveaux de l'objet, évitant ainsi les références croisées et les modifications accidentelles des objets originaux.",
-    "code": "// Fonction pour cloner un objet profond\nfunction deepClone(obj) {\n  // Vérifier si l'objet est null ou n'est pas un objet\n  if (obj === null || typeof obj !== 'object') {\n    return obj;\n  }\n\n  // Créer un nouvel objet avec le même prototype que l'objet original\n  const clone = Object.create(Object.getPrototypeOf(obj));\n\n  // Copier les propriétés de l'objet original vers le clone\n  for (const key of Reflect.ownKeys(obj)) {\n    clone[key] = deepClone(obj[key]);\n  }\n\n  return clone;\n}\n\n// Exemple d'utilisation\nconst original = { a: 1, b: { c: 2 } };\nconst cloned = deepClone(original);\nconsole.log(cloned); // { a: 1, b: { c: 2 } }\ncloned.b.c = 3;\nconsole.log(original.b.c); // 2 (le clone n'affecte pas l'original)",
-    "previewHtml": ""
-  },
-  {
     "id": "py-socket-server-client",
     "lang": "python",
     "title": "Créer un serveur et un client socket en Python",
@@ -2974,35 +2610,6 @@
     "summary": "Ce code montre comment créer un simple serveur et un client utilisant les sockets en Python. Il permet d'établir une connexion entre le client et le serveur, d'envoyer des messages et de gérer la communication réseau de base.",
     "code": "# Serveur\nimport socket\n\ndef start_server(host='127.0.0.1', port=65432):\n    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:\n        s.bind((host, port))\n        s.listen()\n        print(f'Serveur démarré sur {host}:{port}')\n        conn, addr = s.accept()\n        with conn:\n            print(f'Connecté par {addr}')\n            while True:\n                data = conn.recv(1024)\n                if not data:\n                    break\n                conn.sendall(data)\n\n# Client\nimport socket\n\ndef start_client(host='127.0.0.1', port=65432):\n    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:\n        s.connect((host, port))\n        while True:\n            message = input('Message à envoyer: ')\n            if message.lower() == 'exit':\n                break\n            s.sendall(message.encode())\n            data = s.recv(1024)\n            print(f'Reçu du serveur: {data.decode()}')",
     "previewHtml": ""
-  },
-  {
-    "id": "html-structured-markup-for-seo",
-    "lang": "html",
-    "title": "Utilisation de la sémantique HTML pour l'optimisation pour les moteurs de recherche",
-    "intents": [
-      "utiliser balises sémantiques html",
-      "seo avec html5",
-      "tags sémantiques pour améliorer le référencement",
-      "balises html pour l'accessibilité et le seo"
-    ],
-    "summary": "L'utilisation de balises sémantiques HTML comme <header>, <nav>, <main>, <footer> améliore la compréhension des moteurs de recherche, favorise l'indexation et contribue à l'accessibilité.",
-    "code": "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Exemple de sémantique HTML pour SEO</title>\n</head>\n<body>\n  <header>\n    <h1>Mon Site Web</h1>\n    <nav>\n      <ul>\n        <li><a href=\"#\">Accueil</a></li>\n        <li><a href=\"#\">À propos</a></li>\n        <li><a href=\"#\">Contact</a></li>\n      </ul>\n    </nav>\n  </header>\n  <main>\n    <section>\n      <h2>Section 1</h2>\n      <p>Contenu de la section 1.</p>\n    </section>\n    <section>\n      <h2>Section 2</h2>\n      <p>Contenu de la section 2.</p>\n    </section>\n  </main>\n  <footer>\n    <p>© 2023 Mon Site Web</p>\n  </footer>\n</body>\n</html>",
-    "previewHtml": "<style>.sem{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.sem header{background:#EFEAE1;padding:10px;border-bottom:1px solid #C45B3B}.sem nav ul{list-style:none;padding:0;display:flex;gap:10px}.sem main section{padding:10px;border-top:1px dashed #22211F}.sem footer{background:#EFEAE1;padding:10px;border-top:1px solid #C45B3B}</style><div class=\"sem\"><header><h1>Mon Site Web</h1><nav><ul><li><a href=\"#\">Accueil</a></li><li><a href=\"#\">À propos</a></li><li><a href=\"#\">Contact</a></li></ul></nav></header><main><section><h2>Section 1</h2><p>Contenu de la section 1.</p></section><section><h2>Section 2</h2><p>Contenu de la section 2.</p></section></main><footer><p>&copy; 2023 Mon Site Web</p></footer></div>"
-  },
-  {
-    "id": "css-custom-properties-dark-mode",
-    "lang": "css",
-    "title": "Création de thèmes sombres en utilisant CSS personnalisé (variables)",
-    "intents": [
-      "thème sombre css variables",
-      "mode nuit avec css personnalisé",
-      "switcher thème sombre css",
-      "css variables pour dark mode",
-      "appliquer couleur de fond sombre"
-    ],
-    "summary": "Les CSS personnalisées (variables) permettent de créer facilement des thèmes sombres en définissant des couleurs claires et foncées. Utiliser des media queries pour appliquer le thème sombre automatiquement selon la préférence du système.",
-    "code": "/* Définir les variables pour le mode sombre */\n:root {\n  --bg-color: #F7F4EF;\n  --text-color: #22211F;\n}\n\n@media (prefers-color-scheme: dark) {\n  :root {\n    --bg-color: #22211F;\n    --text-color: #F7F4EF;\n  }\n}\n\nbody {\n  background-color: var(--bg-color);\n  color: var(--text-color);\n}",
-    "previewHtml": "<style>.dm{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-family:system-ui,sans-serif;font-size:12px}.dm-card{padding:12px;border-radius:8px;border:1px solid #C45B3B}.dm-light{background:#F7F4EF;color:#22211F}.dm-dark{background:#22211F;color:#F7F4EF}.dm-tag{display:inline-block;margin-top:6px;background:#C45B3B;color:#F7F4EF;padding:2px 7px;border-radius:4px;font-size:11px}</style><div class='dm'><div class='dm-card dm-light'><strong>Mode clair</strong><br>--bg-color: #F7F4EF<br><span class='dm-tag'>Défaut</span></div><div class='dm-card dm-dark'><strong>Mode sombre</strong><br>--bg-color: #22211F<br><span class='dm-tag'>prefers-color-scheme</span></div></div>"
   },
   {
     "id": "js-promise-chaining",
@@ -3020,21 +2627,6 @@
     "previewHtml": ""
   },
   {
-    "id": "json-api-pagination",
-    "lang": "json",
-    "title": "Pagination d'API avec JSON et implémentation côté client",
-    "intents": [
-      "pagination api json",
-      "implémentation pagination json",
-      "traitement données paginées json",
-      "api restful pagination",
-      "gestion pagination dans json"
-    ],
-    "summary": "La pagination d'API avec JSON permet de diviser les grandes quantités de données en pages plus petites, améliorant ainsi les performances et l'expérience utilisateur. L'implémentation côté client implique généralement la gestion des requêtes successives et l'affichage des résultats paginés.",
-    "code": "{\n  \"total\": 100,\n  \"per_page\": 10,\n  \"current_page\": 2,\n  \"data\": [\n    {\"id\": 11, \"name\": \"Item 11\"},\n    {\"id\": 12, \"name\": \"Item 12\"},\n    {\"id\": 13, \"name\": \"Item 13\"},\n    {\"id\": 14, \"name\": \"Item 14\"},\n    {\"id\": 15, \"name\": \"Item 15\"},\n    {\"id\": 16, \"name\": \"Item 16\"},\n    {\"id\": 17, \"name\": \"Item 17\"},\n    {\"id\": 18, \"name\": \"Item 18\"},\n    {\"id\": 19, \"name\": \"Item 19\"},\n    {\"id\": 20, \"name\": \"Item 20\"}\n  ]\n}",
-    "previewHtml": ""
-  },
-  {
     "id": "py-asyncio-timeouts",
     "lang": "python",
     "title": "Gestion des timeouts dans les opérations asynchrones avec asyncio",
@@ -3045,23 +2637,8 @@
       "limiter temps exécution coroutine"
     ],
     "summary": "La gestion des timeouts dans les opérations asynchrones avec asyncio permet de contrôler le temps d'exécution des coroutines, évitant ainsi les blocages indéfinis et améliorant la robustesse des applications.",
-    "code": "import asyncio\n\ndef long_running_task(duration):\n    await asyncio.sleep(duration)\n    return f'Task completed after {duration} seconds'\n\nasync def main():\n    try:\n        result = await asyncio.wait_for(long_running_task(5), timeout=3)\n        print(result)\n    except asyncio.TimeoutError:\n        print('Task timed out')\n\n# Exécution de l'exemple\nasyncio.run(main())",
+    "code": "import asyncio\n\nasync def long_running_task(duration: float) -> str:\n    # Simule une tâche lente\n    await asyncio.sleep(duration)\n    return f'Terminé après {duration}s'\n\nasync def main() -> None:\n    try:\n        result = await asyncio.wait_for(long_running_task(5), timeout=3)\n        print(result)\n    except asyncio.TimeoutError:\n        print('Délai dépassé : tâche annulée.')\n\nif __name__ == '__main__':\n    asyncio.run(main())",
     "previewHtml": ""
-  },
-  {
-    "id": "html-media-audio-elements",
-    "lang": "html",
-    "title": "Intégration et contrôle de l'audio HTML5",
-    "intents": [
-      "intégrer audio html5",
-      "contrôler lecteur audio html5",
-      "ajouter boutons lecture/pause audio",
-      "gérer volume audio avec html5",
-      "afficher durée audio"
-    ],
-    "summary": "L'élément `<audio>` HTML5 permet d'intégrer facilement du son dans une page web. On peut contrôler la lecture, le volume et afficher des informations comme la durée grâce aux attributs et API JavaScript.",
-    "code": "<!-- Intégration et contrôle de l'audio HTML5 -->\n<audio id=\"myAudio\" controls>\n  <source src=\"example.mp3\" type=\"audio/mpeg\">\n  Votre navigateur ne supporte pas l'élément audio.\n</audio>\n\n<button onclick=\"playPause()\">Lecture/Pause</button>\n<button onclick=\"setVolume(0.5)\">Volume 50%</button>\n<p id=\"duration\"></p>\n\n<script>\n// Contrôler la lecture/pause\nfunction playPause() {\n  var audio = document.getElementById('myAudio');\n  if (audio.paused) {\n    audio.play();\n  } else {\n    audio.pause();\n  }\n}\n\n// Définir le volume\nfunction setVolume(level) {\n  var audio = document.getElementById('myAudio');\n  audio.volume = level;\n}\n\n// Afficher la durée\nvar audio = document.getElementById('myAudio');\naudio.addEventListener('loadedmetadata', function() {\n  var durationElement = document.getElementById('duration');\n  durationElement.textContent = 'Durée: ' + formatTime(audio.duration);\n});\n\nfunction formatTime(time) {\n  var minutes = Math.floor(time / 60);\n  var seconds = Math.floor(time % 60);\n  return minutes + ':' + (seconds < 10 ? '0' : '') + seconds;\n}\n</script>",
-    "previewHtml": "<style>.au{background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:12px;color:#22211F}.au audio{width:100%;margin-bottom:8px}.au-meta{display:flex;gap:6px;flex-wrap:wrap}.au-tag{background:#EFEAE1;padding:3px 8px;border-radius:4px;border-left:3px solid #C45B3B}</style><div class='au'><audio controls><source src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=' type='audio/wav'></audio><div class='au-meta'><span class='au-tag'>controls natif</span><span class='au-tag'>API JS : play() / pause() / volume</span></div></div>"
   },
   {
     "id": "js-fetch-api-with-auth",
@@ -3076,21 +2653,6 @@
     ],
     "summary": "L'API Fetch permet d'effectuer des requêtes HTTP vers des ressources distantes. Pour ajouter une authentification, il est nécessaire de définir le header 'Authorization' dans les options de la requête. Il est important de gérer correctement les credentials pour éviter les problèmes de sécurité.",
     "code": "// Exemple d'utilisation de l'API Fetch avec authentification HTTP\nfetch('https://api.example.com/data', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_ACCESS_TOKEN'\n  },\n  credentials: 'same-origin' // ou 'include' si nécessaire\n})\n.then(response => response.json())\n.then(data => console.log(data))\n.catch(error => console.error('Erreur:', error));",
-    "previewHtml": ""
-  },
-  {
-    "id": "py-json-pretty-print",
-    "lang": "python",
-    "title": "Affichage élégant et lisible de données JSON en Python",
-    "intents": [
-      "afficher json formaté python",
-      "beautifier json output python",
-      "imprimer json avec indentation",
-      "convertir objet en json lisible",
-      "pretty print json data"
-    ],
-    "summary": "Utiliser la méthode `json.dumps()` avec le paramètre `indent` permet d'afficher des données JSON de manière élégante et lisible, facilitant ainsi leur débogage et compréhension.",
-    "code": "import json\n\ndata = {\n    \"name\": \"John\",\n    \"age\": 30,\n    \"city\": \"New York\"\n}\n\n# Convertir en JSON avec indentation pour une meilleure lisibilité\npretty_json = json.dumps(data, indent=4)\nprint(pretty_json)",
     "previewHtml": ""
   },
   {
@@ -3121,7 +2683,7 @@
     ],
     "summary": "La propriété text-transform permet de transformer le texte en majuscules, minuscules ou une combinaison. Les propriétés font-style et text-decoration sont utilisées pour styliser la police et ajouter des effets comme l'italique ou le soulignement.",
     "code": "/* Transformer le texte en majuscules */\n.uppercase {\n  text-transform: uppercase;\n}\n\n/* Styliser le texte en italique */\n.italic {\n  font-style: italic;\n}\n\n/* Appliquer un soulignement au texte */\n.underline {\n  text-decoration: underline;\n}",
-    "previewHtml": "<style>.tt{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.tt-row{display:flex;align-items:center;gap:12px}</style><div class=\"tt\"><div class=\"tt-row\"><span class=\"uppercase\">Texte en majuscules</span></div><div class=\"tt-row\"><span class=\"italic\">Texte en italique</span></div><div class=\"tt-row\"><span class=\"underline\">Texte souligné</span></div></div>"
+    "previewHtml": "<style>.tt{display:flex;flex-direction:column;gap:8px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.uppercase{text-transform:uppercase;color:#C45B3B;font-weight:600}.italic{font-style:italic}.underline{text-decoration:underline;text-decoration-color:#C45B3B}</style><div class=\"tt\"><span class=\"uppercase\">texte en majuscules (uppercase)</span><span class=\"italic\">Texte en italique (font-style: italic)</span><span class=\"underline\">Texte souligné (text-decoration: underline)</span></div>"
   },
   {
     "id": "html-attributes-order",
@@ -3165,7 +2727,7 @@
       "template literals avec fonctions"
     ],
     "summary": "Les littéraux de gabarit, introduits en ES6, permettent l'interpolation facile et la gestion des chaînes multilignes. Les tagged templates offrent une puissance supplémentaire en les combinant avec des fonctions personnalisées.",
-    "code": "// Interpolation simple\nconst name = 'Alice';\nconst greeting = `Bonjour, ${name} !`;\nconsole.log(greeting); // Bonjour, Alice !\n\n// Multi-lignes\nconst multiLineString = `\n  Ceci est une chaîne\n  sur plusieurs lignes.\n`;\nconsole.log(multiLineString);\n\n// Tagged template\nfunction highlight(strings, ...values) {\n  return strings.reduce((prev, current, i) => {\n    return prev + current + (values[i] ? `<strong>${values[i]}</strong>` : '');\n  }, '');\n}\n\nconst name = 'Alice';\nconst message = highlight`Bonjour, ${name} !`;\nconsole.log(message); // Bonjour, <strong>Alice</strong> !",
+    "code": "// Interpolation simple\nconst userName = 'Alice';\nconst greeting = `Bonjour, ${userName} !`;\nconsole.log(greeting);\n\n// Chaîne multi-lignes\nconst multiLine = `Ligne 1\nLigne 2`;\n\n// Tagged template pour formater les valeurs injectées\nfunction highlight(strings, ...values) {\n  return strings.reduce((acc, part, idx) => {\n    return acc + part + (values[idx] !== undefined ? `[${values[idx]}]` : '');\n  }, '');\n}\n\nconsole.log(highlight`Utilisateur actif : ${userName}`);",
     "previewHtml": ""
   },
   {
@@ -3178,37 +2740,7 @@
       "gestion exceptions asyncio"
     ],
     "summary": "L'annulation des tâches asynchrones en Python avec asyncio permet de stopper l'exécution d'une coroutine de manière contrôlée, évitant ainsi les fuites de ressources et les exceptions inattendues.",
-    "code": "import asyncio\n\ndef cancel_task(task):\n    # Annuler la tâche si elle est en cours d'exécution\n    if not task.done():\n        print('Annulation de la tâche...')\n        task.cancel()\n        try:\n            await task\n        except asyncio.CancelledError:\n            print('Tâche annulée avec succès.')\n\nasync def long_running_task(duration):\n    # Simuler une tâche longue qui peut être annulée\n    print(f'Début de la tâche pour {duration} secondes')\n    try:\n        await asyncio.sleep(duration)\n        print('Tâche terminée normalement.')\n    except asyncio.CancelledError:\n        print('Tâche interrompue pendant son exécution.')\n\nasync def main():\n    task = asyncio.create_task(long_running_task(10))\n    await asyncio.sleep(5)  # Attendre 5 secondes avant d'annuler la tâche\n    cancel_task(task)\n\n# Exécuter l'exemple\nasyncio.run(main())",
-    "previewHtml": ""
-  },
-  {
-    "id": "css-grid-fr-units-responsive",
-    "lang": "css",
-    "title": "Utilisation de fr units dans Grid CSS pour des mises en page responsives",
-    "intents": [
-      "responsive grid css avec fr units",
-      "fr unit css grid layout",
-      "mises en page adaptatives avec fr units",
-      "grid responsive design avec fr units",
-      "utiliser fr units pour une grille responsive"
-    ],
-    "summary": "Les fr units dans Grid CSS permettent de créer des mises en page fluides et responsives en définissant des colonnes ou des lignes qui s'ajustent automatiquement selon l'espace disponible, tout en maintenant un ratio optimal.",
-    "code": "/* Utilisation de fr units pour une grille responsive */\n.container {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n  gap: 10px;\n}\n\n.item {\n  background-color: #EFEAE1;\n  padding: 20px;\n  text-align: center;\n}",
-    "previewHtml": "<style>.grid-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;background:#F7F4EF;padding:10px}.grid-item{background-color:#EFEAE1;color:#22211F;padding:20px;text-align:center;border-radius:8px}</style><div class=\"grid-container\"><div class=\"grid-item\">Item 1</div><div class=\"grid-item\">Item 2</div><div class=\"grid-item\">Item 3</div><div class=\"grid-item\">Item 4</div></div>"
-  },
-  {
-    "id": "js-fetch-api-timeout",
-    "lang": "js",
-    "title": "Ajout d'un délai d'attente à la requête fetch API",
-    "intents": [
-      "ajouter timeout fetch js",
-      "delai attente fetch api",
-      "gestion erreur fetch temps ecoule",
-      "annuler fetch si trop long",
-      "fetch avec limite de temps"
-    ],
-    "summary": "Pour ajouter un délai d'attente à une requête fetch API, utilisez Promise.race() entre la requête fetch et un timer. Cela permet de gérer les cas où la requête prend trop longtemps sans bloquer l'exécution du script.",
-    "code": "// Fonction pour effectuer une requête fetch avec timeout\nfunction fetchWithTimeout(url, options = {}, timeout = 5000) {\n  const controller = new AbortController();\n  const signal = controller.signal;\n\n  // Créer un timer pour annuler la requête si elle dépasse le délai\n  const timeoutId = setTimeout(() => {\n    controller.abort('Timeout');\n  }, timeout);\n\n  return fetch(url, { ...options, signal })\n    .then(response => {\n      clearTimeout(timeoutId);\n      return response;\n    })\n    .catch(error => {\n      clearTimeout(timeoutId);\n      throw error;\n    });\n}\n\n// Exemple d'utilisation\nfetchWithTimeout('https://api.example.com/data', {}, 3000)\n  .then(response => response.json())\n  .then(data => console.log(data))\n  .catch(error => console.error('Erreur:', error));",
+    "code": "import asyncio\n\nasync def cancel_task(task: asyncio.Task) -> None:\n    # Demande l'annulation et attend la sortie propre de la tâche\n    if not task.done():\n        task.cancel()\n        try:\n            await task\n        except asyncio.CancelledError:\n            print('Tâche annulée proprement.')\n\nasync def long_running_task(duration: float) -> None:\n    try:\n        await asyncio.sleep(duration)\n    except asyncio.CancelledError:\n        print('Nettoyage avant arrêt de la tâche.')\n        raise\n\nasync def main() -> None:\n    task = asyncio.create_task(long_running_task(10))\n    await asyncio.sleep(2)\n    await cancel_task(task)\n\nif __name__ == '__main__':\n    asyncio.run(main())",
     "previewHtml": ""
   },
   {
@@ -3272,21 +2804,6 @@
     "previewHtml": ""
   },
   {
-    "id": "py-datetime-timedelta",
-    "lang": "python",
-    "title": "Calculer la différence entre deux dates avec timedelta",
-    "intents": [
-      "calculer différence dates python",
-      "utiliser timedelta pour soustraire dates",
-      "obtenir durée entre deux instants",
-      "manipuler dates et heures en python",
-      "ajouter ou soustraire temps à une date"
-    ],
-    "summary": "La classe timedelta permet de représenter des durées, facilitant le calcul de différences entre deux objets datetime. Elle est essentielle pour les opérations temporelles précis et la manipulation de dates.",
-    "code": "from datetime import datetime, timedelta\n\ndef calculate_difference(date1, date2):\n    \"\"\"\n    Calculer la différence en jours entre deux dates.\n    :param date1: Première date (datetime)\n    :param date2: Deuxième date (datetime)\n    :return: Différence en jours (float)\n    \"\"\"\n    difference = abs(date2 - date1)  # timedelta\n    return difference.days\n\ndate_a = datetime(2023, 10, 1)\ndate_b = datetime(2023, 10, 5)\ndifference_days = calculate_difference(date_a, date_b)\nprint(f'Différence : {difference_days} jours')",
-    "previewHtml": ""
-  },
-  {
     "id": "json-array-of-arrays",
     "lang": "json",
     "title": "Structure JSON : Un tableau de tableaux pour représenter des données tabulaires",
@@ -3313,21 +2830,6 @@
     "summary": "La propriété text-align: last permet d'aligner le dernier mot d'une ligne à la manière souhaitée, généralement à gauche ou au centre, tout en justifiant les autres lignes.",
     "code": "/* Aligner le dernier mot de chaque paragraphe */\np {\n  text-align: justify;\n  text-align-last: right; /* aligne le dernier mot à droite */\n}",
     "previewHtml": "<style>.ta{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F;}p{width:200px;text-align:justify;text-align-last:right;}</style><div class=\"ta\"><p>Cette fiche technique CSS montre comment aligner le dernier mot d'une ligne à droite, tout en justifiant les autres lignes. C'est particulièrement utile pour améliorer l'apparence des paragraphes.</p></div>"
-  },
-  {
-    "id": "js-fetch-api-credentials",
-    "lang": "js",
-    "title": "Utilisation de l'option credentials dans fetch pour gérer les cookies et l'authentification",
-    "intents": [
-      "fetch api inclure cookies",
-      "gérer authentification avec fetch",
-      "utiliser credentials include fetch",
-      "envoyer cookies avec fetch",
-      "fetch api gestion des sessions"
-    ],
-    "summary": "L'option credentials dans la méthode fetch permet de contrôler l'envoi et la réception des cookies, facilitant ainsi la gestion de l'authentification sur les serveurs.",
-    "code": "// Exemple d'utilisation de l'option credentials avec fetch\nfetch('https://api.example.com/data', {\n  method: 'GET',\n  credentials: 'include' // Options : 'omit', 'same-origin', 'include'\n})\n.then(response => response.json())\n.then(data => console.log(data))\n.catch(error => console.error('Erreur:', error));",
-    "previewHtml": ""
   },
   {
     "id": "py-json-dumps-indent",
@@ -3360,64 +2862,6 @@
     "previewHtml": "<style>.ns{background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F;}.ns p{margin:0;}</style><div class=\"ns\"><p>Bienvenue sur notre site !</p><p style=\"color:#C45B3B;\">JavaScript n'est pas activé. Veuillez l'activer pour profiter pleinement du site.</p></div>"
   },
   {
-    "id": "css-clip-path-polygon",
-    "lang": "css",
-    "title": "Utiliser clip-path: polygon pour découper et cacher des parties d'un élément",
-    "intents": [
-      "découper image css",
-      "polygon clip-path exemple",
-      "masquer zone avec clip-path",
-      "forme personnalisée avec clip-path",
-      "clip-path pour créer un masque"
-    ],
-    "summary": "La propriété clip-path: polygon permet de découper et de cacher des parties d'un élément en définissant une forme polygone. Elle est utile pour créer des effets visuels complexes tout en conservant le contenu sous-jacent.",
-    "code": "/* Utiliser clip-path avec un polygone pour découper l'élément */\n.element {\n  width: 200px;\n  height: 200px;\n  background-color: #C45B3B;\n  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);\n}",
-    "previewHtml": "<style>.cp{width:200px;height:200px;background-color:#C45B3B;clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);display:inline-block}</style><div class=\"cp\"></div>"
-  },
-  {
-    "id": "js-async-functions",
-    "lang": "js",
-    "title": "Utilisation des fonctions async pour la gestion asynchrone",
-    "intents": [
-      "fonction async js",
-      "await dans js",
-      "gestion promesses asynchrones",
-      "appel api avec async await",
-      "erreur gestion async"
-    ],
-    "summary": "Les fonctions async en JavaScript permettent de gérer les opérations asynchrones de manière plus lisible et intuitive, utilisant le mot-clé `await` pour attendre la résolution des promesses. Cela améliore la lisibilité du code et facilite la gestion d'erreurs avec des blocs `try...catch`.",
-    "code": "// Définir une fonction async\nasync function fetchData(url) {\n  try {\n    // Attendre la réponse de l'API\n    const response = await fetch(url);\n    // Attendre le parsing du JSON\n    const data = await response.json();\n    return data;\n  } catch (error) {\n    // Gérer les erreurs\n    console.error('Erreur lors de la récupération des données:', error);\n    throw error;\n  }\n}\n\n// Utiliser la fonction async\nfetchData('https://api.example.com/data')\n  .then(data => console.log(data))\n  .catch(error => console.error(error));",
-    "previewHtml": ""
-  },
-  {
-    "id": "css-grid-template-columns-auto-fit",
-    "lang": "css",
-    "title": "CSS Grid avec auto-fit pour l'adaptation automatique des colonnes",
-    "intents": [
-      "grid template columns auto fit",
-      "responsive grid layout css",
-      "auto adjust grid columns",
-      "distribute grid items evenly"
-    ],
-    "summary": "La propriété `grid-template-columns: repeat(auto-fit, minmax(min-width, max-width));` permet de créer une grille responsive où les colonnes s'ajustent automatiquement pour remplir l'espace disponible tout en respectant des largeurs minimales et maximales.",
-    "code": "/* Créer une grille avec des colonnes qui s'ajustent automatiquement */\n.container {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(100px, 200px));\n  gap: 10px;\n}\n\n.item {\n  background-color: #EFEAE1;\n  padding: 20px;\n  text-align: center;\n}",
-    "previewHtml": "<style>.grid-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,200px));gap:10px;background:#F7F4EF;padding:10px}.grid-item{background-color:#EFEAE1;border-radius:8px;color:#22211F;text-align:center;padding:20px}</style><div class=\"grid-container\"><div class=\"grid-item\">Item 1</div><div class=\"grid-item\">Item 2</div><div class=\"grid-item\">Item 3</div><div class=\"grid-item\">Item 4</div><div class=\"grid-item\">Item 5</div></div>"
-  },
-  {
-    "id": "html-semantic-navigation",
-    "lang": "html",
-    "title": "Navigation sémantique et accessible dans HTML5",
-    "intents": [
-      "navigation sémantique html5",
-      "balises de navigation html5",
-      "accessibilité menu html",
-      "header footer section article"
-    ],
-    "summary": "Les balises de navigation sémantiques comme <nav>, <header>, <footer>, <section> et <article> améliorent la structure du document, facilitent l'accessibilité pour les technologies d'assistance et optimisent le référencement par les moteurs de recherche.",
-    "code": "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Navigation Sémantique</title>\n  <style>\n    body { font-family: Arial, sans-serif; }\n    header, footer, nav, section, article { padding: 10px; margin-bottom: 10px; }\n    header { background-color: #EFEAE1; }\n    footer { background-color: #EFEAE1; }\n    nav { background-color: #F7F4EF; border-top: 2px solid #C45B3B; }\n    section, article { background-color: #F7F4EF; }\n  </style>\n</head>\n<body>\n  <header>\n    <h1>Mon Site Web</h1>\n  </header>\n  <nav>\n    <ul>\n      <li><a href=\"#\">Accueil</a></li>\n      <li><a href=\"#\">À propos</a></li>\n      <li><a href=\"#\">Contact</a></li>\n    </ul>\n  </nav>\n  <section>\n    <h2>Section Principale</h2>\n    <article>\n      <h3>Article 1</h3>\n      <p>Contenu de l'article 1.</p>\n    </article>\n    <article>\n      <h3>Article 2</h3>\n      <p>Contenu de l'article 2.</p>\n    </article>\n  </section>\n  <footer>\n    <p>© 2023 Mon Site Web</p>\n  </footer>\n</body>\n</html>",
-    "previewHtml": "<style>body{font-family:Arial,sans-serif}header,footer,nav,section,article{padding:10px;margin-bottom:10px}header,footer{background-color:#EFEAE1}nav{background-color:#F7F4EF;border-top:2px solid #C45B3B}section,article{background-color:#F7F4EF}</style><header><h1>Mon Site Web</h1></header><nav><ul><li><a href=\"#\">Accueil</a></li><li><a href=\"#\">À propos</a></li><li><a href=\"#\">Contact</a></li></ul></nav><section><h2>Section Principale</h2><article><h3>Article 1</h3><p>Contenu de l'article 1.</p></article><article><h3>Article 2</h3><p>Contenu de l'article 2.</p></article></section><footer><p>&copy; 2023 Mon Site Web</p></footer>"
-  },
-  {
     "id": "json-api-versioning",
     "lang": "json",
     "title": "Gestion de la versioning des APIs JSON",
@@ -3446,21 +2890,6 @@
     "summary": "La bibliothèque datetime permet de manipuler facilement les timestamps, convertir des dates en secondes depuis l'époque Unix, ajouter ou soustraire du temps, et formater les résultats.",
     "code": "# Importer la classe datetime\nfrom datetime import datetime, timedelta\n\ndef timestamp_to_date(timestamp):\n    \"\"\"Convertit un timestamp en objet datetime.\"\"\"\n    return datetime.fromtimestamp(timestamp)\n\ndef get_current_timestamp():\n    \"\"\"Retourne le timestamp actuel.\"\"\"\n    return int(datetime.now().timestamp())\n\ndef add_hours_to_timestamp(timestamp, hours):\n    \"\"\"Ajoute des heures à un timestamp.\"\"\"\n    dt = datetime.fromtimestamp(timestamp)\n    new_dt = dt + timedelta(hours=hours)\n    return int(new_dt.timestamp())\n\ndef compare_timestamps(ts1, ts2):\n    \"\"\"Compare deux timestamps et retourne -1, 0 ou 1 selon la relation.\"\"\"\n    if ts1 < ts2:\n        return -1\n    elif ts1 > ts2:\n        return 1\n    else:\n        return 0\n\ndef format_timestamp(timestamp, fmt='%Y-%m-%d %H:%M:%S'):\n    \"\"\"Formate un timestamp en chaîne de caractères selon le format spécifié.\"\"\"\n    dt = datetime.fromtimestamp(timestamp)\n    return dt.strftime(fmt)",
     "previewHtml": ""
-  },
-  {
-    "id": "css-clip-path-heart",
-    "lang": "css",
-    "title": "Création d'une forme de cœur avec clip-path CSS",
-    "intents": [
-      "dessiner coeur css",
-      "forme coeur avec clip-path",
-      "creer symbole coeur",
-      "clip-path pour coeur",
-      "illustration coeur pur css"
-    ],
-    "summary": "La propriété clip-path permet de créer des formes complexes comme un cœur en utilisant uniquement du CSS, ce qui est utile pour des illustrations simples et performantes.",
-    "code": "/* Créer une forme de cœur avec clip-path */\n.heart {\n  width: 100px;\n  height: 90px;\n  background-color: #C45B3B;\n  position: relative;\n}\n\n.heart::before,\n.heart::after {\n  content: '';\n  position: absolute;\n  top: 0;\n  width: 100px;\n  height: 90px;\n  background-color: #C45B3B;\n}\n\n.heart::before {\n  left: -50px;\n  border-radius: 50% 0 0 50%;\n}\n\n.heart::after {\n  right: -50px;\n  border-radius: 0 50% 50% 0;\n}",
-    "previewHtml": "<style>.container{display:flex;justify-content:center;align-items:center;height:100vh;background:#F7F4EF}.heart{width:100px;height:90px;background-color:#C45B3B;position:relative}.heart::before,.heart::after{content:'';position:absolute;top:0;width:100px;height:90px;background-color:#C45B3B}.heart::before{left:-50px;border-radius:50% 0 0 50%}.heart::after{right:-50px;border-radius:0 50% 50% 0}</style><div class=\"container\"><div class=\"heart\"></div></div>"
   },
   {
     "id": "html-audio-controls",
@@ -3520,7 +2949,7 @@
     ],
     "summary": "La propriété text-decoration permet de modifier l'apparence des lignes décoratives du texte, comme le soulignement ou la ligne barrée. Elle peut être utilisée pour personnaliser les liens, les titres et d'autres éléments textuels.",
     "code": "/* Appliquer plusieurs décorations de texte */\n.text-decoration-example {\n  text-decoration: underline overline line-through;\n}\n\n/* Changer la couleur du soulignement */\n.underline-color {\n  text-decoration-color: #C45B3B;\n}\n\n/* Supprimer le soulignement des liens */\na {\n  text-decoration: none;\n}",
-    "previewHtml": "<style>.td{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.td-row{display:flex;align-items:center;gap:12px}</style><div class=\"td\"><p class=\"text-decoration-example\">Exemple de plusieurs décorations</p><p class=\"underline-color\">Exemple de couleur de soulignement</p><a href=\"#\" style=\"text-decoration:none;\">Lien sans soulignement</a></div>"
+    "previewHtml": "<style>.td{display:flex;flex-direction:column;gap:8px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.td p{margin:0}.dec-multi{text-decoration:underline line-through}.dec-color{text-decoration:underline;text-decoration-color:#C45B3B;text-decoration-thickness:2px}.dec-none{text-decoration:none;color:#C45B3B;font-weight:600}</style><div class=\"td\"><p class=\"dec-multi\">Souligné + barré (underline line-through)</p><p class=\"dec-color\">Soulignement coloré (#C45B3B)</p><a href=\"#\" class=\"dec-none\">Lien sans soulignement (text-decoration: none)</a></div>"
   },
   {
     "id": "html-aria-label-input",
@@ -3536,21 +2965,6 @@
     "summary": "L'attribut aria-label permet de fournir une description textuelle pour les champs d'entrée, améliorant ainsi l'accessibilité pour les utilisateurs de technologies d'aide à la lecture.",
     "code": "<input type=\"text\" aria-label=\"Entrez votre nom\">",
     "previewHtml": "<style>.form-container{background:#F7F4EF;padding:20px;border-radius:8px;max-width:300px;margin:auto}.form-group{margin-bottom:15px}.label{display:block;font-size:14px;color:#22211F;margin-bottom:5px}.input-field{width:100%;padding:8px;border:1px solid #EFEAE1;border-radius:4px}</style><div class=\"form-container\"><div class=\"form-group\"><label for=\"name\" class=\"label\">Entrez votre nom</label><input type=\"text\" id=\"name\" aria-label=\"Entrez votre nom\" class=\"input-field\"></div></div>"
-  },
-  {
-    "id": "css-grid-template-columns-responsive",
-    "lang": "css",
-    "title": "Création de grilles responsives avec grid-template-columns",
-    "intents": [
-      "grille responsive css",
-      "grid-template-columns media queries",
-      "responsive design avec grid",
-      "adaptation grille à l'écran",
-      "flexibilité dans les dispositions"
-    ],
-    "summary": "La propriété grid-template-columns permet de définir la taille des colonnes d'une grille CSS. En combinant cela avec des requêtes médias, on peut créer des grilles responsives qui s'adaptent aux différentes tailles d'écran.",
-    "code": "/* Grille responsive avec grid-template-columns */\n.container {\n  display: grid;\n  gap: 10px;\n}\n\n@media (min-width: 320px) {\n  .container {\n    grid-template-columns: repeat(1, 1fr);\n  }\n}\n\n@media (min-width: 768px) {\n  .container {\n    grid-template-columns: repeat(2, 1fr);\n  }\n}\n\n@media (min-width: 1024px) {\n  .container {\n    grid-template-columns: repeat(3, 1fr);\n  }\n}",
-    "previewHtml": "<style>.grid-container{display:grid;gap:10px;background:#F7F4EF;padding:16px}.grid-item{background:#EFEAE1;border-radius:8px;padding:20px;text-align:center;color:#22211F}@media (max-width: 767px){.grid-container{grid-template-columns:repeat(1, 1fr)}}@media (min-width: 768px) and (max-width: 1023px){.grid-container{grid-template-columns:repeat(2, 1fr)}}@media (min-width: 1024px){.grid-container{grid-template-columns:repeat(3, 1fr)}}</style><div class=\"grid-container\"><div class=\"grid-item\">Item 1</div><div class=\"grid-item\">Item 2</div><div class=\"grid-item\">Item 3</div><div class=\"grid-item\">Item 4</div><div class=\"grid-item\">Item 5</div></div>"
   },
   {
     "id": "json-api-rate-limiting",
@@ -3613,51 +3027,6 @@
     "previewHtml": ""
   },
   {
-    "id": "js-array-reduce-accumulator",
-    "lang": "js",
-    "title": "Comprendre et utiliser l'accumulateur dans array.reduce()",
-    "intents": [
-      "reduce avec accumulateur js",
-      "fonction reduce accumulateur js",
-      "utiliser accumulateur reduce js",
-      "itération reduce accumulateur js",
-      "accumulator dans reduce js"
-    ],
-    "summary": "L'accumulateur est un élément clé dans la méthode array.reduce() qui sert de valeur cumulée à chaque itération. Il permet de transformer un tableau en une seule valeur, comme une somme ou une concaténation.",
-    "code": "// Exemple d'utilisation de reduce avec accumulateur\nconst numbers = [1, 2, 3, 4, 5];\n\n// Calculer la somme des éléments du tableau\nconst sum = numbers.reduce((accumulator, currentValue) => {\n  return accumulator + currentValue;\n}, 0);\n\nconsole.log(sum); // Affiche: 15",
-    "previewHtml": ""
-  },
-  {
-    "id": "py-json-read-write-files",
-    "lang": "python",
-    "title": "Lecture et écriture de fichiers JSON en Python",
-    "intents": [
-      "lire fichier json python",
-      "écrire dans un fichier json python",
-      "parser json python",
-      "générer json python",
-      "manipuler données json python"
-    ],
-    "summary": "Le module `json` de Python permet facilement la lecture et l'écriture de fichiers JSON, assurant ainsi le stockage et le partage de données structurées de manière efficace.",
-    "code": "import json\n\ndef read_json_file(file_path):\n    # Lire un fichier JSON et retourner les données\n    with open(file_path, 'r', encoding='utf-8') as file:\n        data = json.load(file)\n    return data\n\ndef write_json_file(data, file_path):\n    # Écrire des données dans un fichier JSON\n    with open(file_path, 'w', encoding='utf-8') as file:\n        json.dump(data, file, ensure_ascii=False, indent=4)",
-    "previewHtml": ""
-  },
-  {
-    "id": "html-semantic-video-audio",
-    "lang": "html",
-    "title": "Utilisation des balises sémantiques pour les vidéos et l'audio",
-    "intents": [
-      "balise video html5",
-      "balise audio html5",
-      "intégrer musique dans un site web",
-      "incorporer vidéo avec légende",
-      "accessibilité vidéo audio"
-    ],
-    "summary": "Les balises `<video>` et `<audio>` permettent d'intégrer facilement du contenu multimédia à votre site, en fournissant des fonctionnalités natives comme le contrôle de lecture, la gestion des sous-titres et l'accessibilité.",
-    "code": "<!-- Intégration d'une vidéo avec légende -->\n<video controls width=\"320\">\n  <source src=\"movie.mp4\" type=\"video/mp4\">\n  Votre navigateur ne supporte pas la balise video.\n  <track src=\"subtitles_en.vtt\" kind=\"subtitles\" srclang=\"en\" label=\"English\">\n</video>\n\n<!-- Intégration d'un audio -->\n<audio controls>\n  <source src=\"music.mp3\" type=\"audio/mpeg\">\n  Votre navigateur ne supporte pas la balise audio.\n</audio>",
-    "previewHtml": "<style>.media{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.media video,.media audio{width:100%;max-width:600px}</style><div class=\"media\"><video controls><source src=\"data:video/mp4;base64,AAAAIGZ0eXBtcDQyAAAAAG1wNDJkaW5mAAAAAAAAAB9mcmVxdWVzIAAAAC1tbXN0YXRoAAAADG1pZGRhdGUAAAAA\" type=\"video/mp4\">Votre navigateur ne supporte pas la balise video.</video><audio controls><source src=\"data:audio/mpeg;base64,/+MYxAABPD///wMAAP8AAAD//wMAAP8AAP8AAA==\" type=\"audio/mpeg\">Votre navigateur ne supporte pas la balise audio.</audio></div>"
-  },
-  {
     "id": "js-async-await-timeout",
     "lang": "js",
     "title": "Gestion des timeouts avec async/await",
@@ -3703,35 +3072,6 @@
     "previewHtml": ""
   },
   {
-    "id": "css-text-decoration-line-through",
-    "lang": "css",
-    "title": "Utiliser le texte souligné avec une ligne barrée (line-through)",
-    "intents": [
-      "souligner texte barré css",
-      "propriété text-decoration line-through",
-      "effet barré sur texte html",
-      "style texte barré pour suppression",
-      "css pour marquer suppression"
-    ],
-    "summary": "La propriété text-decoration: line-through permet de souligner le texte avec une ligne horizontale traversant celui-ci, souvent utilisée pour indiquer des suppressions ou des corrections.",
-    "code": "/* Appliquer une ligne barrée au texte */\n.strikethrough {\n  text-decoration: line-through;\n}",
-    "previewHtml": "<style>.strikethrough{color:#22211F;font-family:sans-serif;}.container{background:#F7F4EF;padding:16px;border-radius:8px;display:flex;align-items:center;gap:10px}.text{font-size:16px}</style><div class=\"container\"><span class=\"strikethrough text\">Texte barré</span></div>"
-  },
-  {
-    "id": "html-structure-responsive-design",
-    "lang": "html",
-    "title": "Structure HTML pour le design réactif",
-    "intents": [
-      "template html pour mobile",
-      "base html adaptative",
-      "squelette html pour design fluid",
-      "layout html pour site web"
-    ],
-    "summary": "Une structure HTML solide avec des balises sémantiques et une grille flexible facilite le développement de sites réactifs, améliorant l'expérience utilisateur sur tous les appareils.",
-    "code": "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Responsive Design</title>\n<style>\nbody { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #F7F4EF; }\nheader, footer { background-color: #EFEAE1; color: #22211F; text-align: center; padding: 10px; }\nnav { background-color: #C45B3B; color: white; padding: 8px; }\nmain { display: flex; justify-content: space-around; flex-wrap: wrap; padding: 20px; }\nsection { width: calc(50% - 20px); margin-bottom: 20px; background-color: #EFEAE1; padding: 15px; box-sizing: border-box; }\n</style>\n</head>\n<body>\n<header>Header</header>\n<nav>Navigation</nav>\n<main>\n<section>Section 1</section>\n<section>Section 2</section>\n<section>Section 3</section>\n<section>Section 4</section>\n</main>\n<footer>Footer</footer>\n</body>\n</html>",
-    "previewHtml": "<style>body{font-family:Arial,sans-serif;margin:0;padding:0;background-color:#F7F4EF}header,footer{background-color:#EFEAE1;color:#22211F;text-align:center;padding:10px}nav{background-color:#C45B3B;color:white;padding:8px}main{display:flex;justify-content:space-around;flex-wrap:wrap;padding:20px}section{width:calc(50%-20px);margin-bottom:20px;background-color:#EFEAE1;padding:15px;box-sizing:border-box}</style><header>Header</header><nav>Navigation</nav><main><section>Section 1</section><section>Section 2</section><section>Section 3</section><section>Section 4</section></main><footer>Footer</footer>"
-  },
-  {
     "id": "json-data-validation-frameworks",
     "lang": "json",
     "title": "Frameworks pour la validation de données JSON",
@@ -3745,51 +3085,6 @@
     "summary": "Les frameworks de validation de données JSON permettent de définir des schémas stricts pour vérifier la conformité des documents JSON, facilitant ainsi l'assurance qualité et la gestion d'erreurs.",
     "code": "{\n  \"description\": \"Framework pour valider des données JSON\",\n  \"frameworks\": [\n    {\n      \"nom\": \"JSON Schema\",\n      \"langage\": \"JavaScript\",\n      \"site\": \"https://json-schema.org/\"\n    },\n    {\n      \"nom\": \"Ajv\",\n      \"langage\": \"JavaScript\",\n      \"site\": \"https://ajv.js.org/\"\n    },\n    {\n      \"nom\": \"Pydantic\",\n      \"langage\": \"Python\",\n      \"site\": \"https://pydantic-docs.helpmanual.io/\"\n    }\n  ]\n}",
     "previewHtml": ""
-  },
-  {
-    "id": "css-text-transformations-advanced",
-    "lang": "css",
-    "title": "Transformations avancées du texte avec CSS",
-    "intents": [
-      "transformer texte css",
-      "effets textuels css",
-      "styler texte avancé",
-      "texte italique oblique css",
-      "texte shadow css"
-    ],
-    "summary": "Les transformations avancées du texte en CSS permettent de créer des effets visuellement attrayants tout en conservant la lisibilité. Les propriétés comme text-shadow et font-style offrent une flexibilité pour personnaliser l'apparence des caractères.",
-    "code": "/* Transformation avancée du texte */\n.text-advanced {\n  /* Ombre de texte */\n  text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);\n\n  /* Style italique oblique */\n  font-style: oblique;\n}",
-    "previewHtml": "<style>.text-advanced{display:block;background:#F7F4EF;border:1px solid #EFEAE1;padding:20px;font-family:sans-serif;color:#22211F;text-shadow:2px 2px 5px rgba(0, 0, 0, 0.3);font-style:oblique}.text-advanced::before{content:'Texte avancé : ';color:#C45B3B}</style><div class=\"text-advanced\">Voici un exemple de texte avec des transformations avancées.</div>"
-  },
-  {
-    "id": "html-semantic-elements-seo",
-    "lang": "html",
-    "title": "Utilisation de balises sémantiques pour l'optimisation SEO",
-    "intents": [
-      "balises sémantiques html seo",
-      "utiliser header et footer pour seo",
-      "article section nav html",
-      "semantic elements improve search engines",
-      "seo avec main et aside"
-    ],
-    "summary": "Les balises sémantiques HTML aident les moteurs de recherche à comprendre la structure et le contenu d'une page, améliorant ainsi son référencement. Elles rendent également le code plus lisible et maintenable.",
-    "code": "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Exemple de balises sémantiques</title>\n</head>\n<body>\n  <header>\n    <h1>Mon Site Web</h1>\n    <nav>\n      <ul>\n        <li><a href=\"#\">Accueil</a></li>\n        <li><a href=\"#\">À propos</a></li>\n        <li><a href=\"#\">Contact</a></li>\n      </ul>\n    </nav>\n  </header>\n  <main>\n    <article>\n      <h2>Titre de l'article</h2>\n      <p>Contenu de l'article...</p>\n    </article>\n    <aside>\n      <h3>Annonce</h3>\n      <p>Détails de l'annonce...</p>\n    </aside>\n  </main>\n  <footer>\n    <p>Copyright © 2023 Mon Site Web</p>\n  </footer>\n</body>\n</html>",
-    "previewHtml": "<style>.se{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.se-header{background:#EFEAE1;padding:10px;border-bottom:1px solid #C45B3B}.se-nav ul{list-style:none;padding:0;display:flex;gap:10px}.se-nav a{color:#C45B3B;text-decoration:none}.se-main{display:flex;gap:20px}.se-article,.se-aside{padding:10px;border:1px solid #EFEAE1}.se-footer{background:#EFEAE1;padding:10px;border-top:1px solid #C45B3B}</style><div class=\"se\"><div class=\"se-header\"><h1>Mon Site Web</h1><nav class=\"se-nav\"><ul><li><a href=\"#\">Accueil</a></li><li><a href=\"#\">À propos</a></li><li><a href=\"#\">Contact</a></li></ul></nav></div><main class=\"se-main\"><article class=\"se-article\"><h2>Titre de l'article</h2><p>Contenu de l'article...</p></article><aside class=\"se-aside\"><h3>Annonce</h3><p>Détails de l'annonce...</p></aside></main><footer class=\"se-footer\"><p>Copyright © 2023 Mon Site Web</p></footer></div>"
-  },
-  {
-    "id": "html-semantic-time-element",
-    "lang": "html",
-    "title": "Utilisation de l'élément <time> pour la date et l'heure",
-    "intents": [
-      "insérer date html",
-      "élément time html",
-      "date et heure html",
-      "format date html5",
-      "sémantique date html"
-    ],
-    "summary": "L'élément <time> permet d'ajouter des informations de date et d'heure à votre contenu, améliorant ainsi la sémantique et facilitant l'extraction par les moteurs de recherche.",
-    "code": "<p>La conférence aura lieu le <time datetime=\"2023-10-15T14:00\">15 octobre 2023 à 14h</time>.</p>",
-    "previewHtml": "<style>.time-example{background:#F7F4EF;border:1px solid #EFEAE1;padding:16px;border-radius:8px;font-family:system-ui,sans-serif;color:#22211F}.time-example time{color:#C45B3B}</style><div class=\"time-example\"><p>La conférence aura lieu le <time datetime=\"2023-10-15T14:00\">15 octobre 2023 à 14h</time>.</p></div>"
   },
   {
     "id": "js-web-storage-session-storage",
@@ -3807,21 +3102,6 @@
     "previewHtml": ""
   },
   {
-    "id": "py-logging-formatter",
-    "lang": "python",
-    "title": "Personnalisation des messages de log avec Formatter en Python",
-    "intents": [
-      "personnaliser formatage logs python",
-      "utiliser formatter logging python",
-      "ajouter timestamp aux logs python",
-      "modifier niveau detail logs python",
-      "formater message log personnalisé"
-    ],
-    "summary": "La classe Formatter de la bibliothèque logging permet de personnaliser le format des messages de log, incluant l'ajout de timestamps et d'autres informations pertinentes. C'est crucial pour une meilleure traçabilité et débogage.",
-    "code": "import logging\n\nclass CustomFormatter(logging.Formatter):\n    def __init__(self, fmt=None, datefmt=None):\n        super().__init__(fmt, datefmt)\n\n# Configurer le logger\nlogger = logging.getLogger('my_logger')\nlogger.setLevel(logging.DEBUG)\n\n# Créer un handler et ajouter le formatter personnalisé\nhandler = logging.StreamHandler()\nformatter = CustomFormatter(fmt='%(asctime)s - %(name)s - %(levelname)s - %(message)s', datefmt='%Y-%m-%d %H:%M:%S')\nhandler.setFormatter(formatter)\nlogger.addHandler(handler)\n\n# Utiliser le logger\nlogger.info('Ceci est un message de log personnalisé.')",
-    "previewHtml": ""
-  },
-  {
     "id": "js-object-deep-equality",
     "lang": "js",
     "title": "Comparer deux objets en profondeur en JavaScript",
@@ -3834,109 +3114,6 @@
     "summary": "Pour comparer deux objets en profondeur en JavaScript, il est nécessaire de parcourir récursivement toutes leurs propriétés et valeurs. Cela permet d'assurer que tous les niveaux imbriqués sont identiques, ce qui n'est pas possible avec l'opérateur ===.",
     "code": "// Fonction pour comparer deux objets en profondeur\nfunction deepEqual(obj1, obj2) {\n  // Vérifier si les types sont différents\n  if (typeof obj1 !== typeof obj2) return false;\n\n  // Comparer les valeurs primitives\n  if (obj1 === null || obj2 === null || typeof obj1 !== 'object') return obj1 === obj2;\n\n  // Obtenir les clés des objets\n  const keys1 = Object.keys(obj1);\n  const keys2 = Object.keys(obj2);\n\n  // Comparer le nombre de propriétés\n  if (keys1.length !== keys2.length) return false;\n\n  // Vérifier chaque propriété récursivement\n  for (const key of keys1) {\n    if (!keys2.includes(key) || !deepEqual(obj1[key], obj2[key])) return false;\n  }\n\n  return true;\n}\n\n// Exemple d'utilisation\nconst objA = { a: 1, b: { c: 2 } };\nconst objB = { a: 1, b: { c: 2 } };\nconsole.log(deepEqual(objA, objB)); // true",
     "previewHtml": ""
-  },
-  {
-    "id": "html-semantic-aside",
-    "lang": "html",
-    "title": "Utilisation et sémantique de l'élément <aside>",
-    "intents": [
-      "utiliser aside pour contenu secondaire",
-      "sémantique html5 avec aside",
-      "contenu complémentaire avec aside",
-      "balise aside dans une page"
-    ],
-    "summary": "L'élément <aside> est utilisé pour contenir du contenu lié à la page principale mais qui peut être considéré comme secondaire. Il améliore la sémantique et l'accessibilité de la page.",
-    "code": "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Exemple d'utilisation de <aside></title>\n  <style>\n    body { font-family: Arial, sans-serif; }\n    main { background-color: #EFEAE1; padding: 20px; margin-bottom: 20px; }\n    aside { background-color: #F7F4EF; padding: 20px; border-left: 5px solid #C45B3B; }\n  </style>\n</head>\n<body>\n  <main>\n    <h1>Contenu principal</h1>\n    <p>Ceci est le contenu principal de la page.</p>\n  </main>\n  <aside>\n    <h2>Contenu secondaire</h2>\n    <p>Ceci est un contenu complémentaire lié à la page principale.</p>\n  </aside>\n</body>\n</html>",
-    "previewHtml": "<style>body{font-family:Arial,sans-serif}main{background-color:#EFEAE1;padding:20px;margin-bottom:20px}aside{background-color:#F7F4EF;padding:20px;border-left:5px solid #C45B3B}</style><main><h1>Contenu principal</h1><p>Ceci est le contenu principal de la page.</p></main><aside><h2>Contenu secondaire</h2><p>Ceci est un contenu complémentaire lié à la page principale.</p></aside>"
-  },
-  {
-    "id": "js-array-reduce-group-by-date",
-    "lang": "js",
-    "title": "Regrouper des objets par date en utilisant Array.prototype.reduce()",
-    "intents": [
-      "regrouper données par date js",
-      "reduce group by date",
-      "javascript regroupement par date",
-      "array reduce pour regrouper",
-      "aggrégation de données par date"
-    ],
-    "summary": "La méthode Array.prototype.reduce() peut être utilisée pour regrouper des objets en fonction d'une propriété, comme une date. C'est utile pour l'agrégation de données et la création de structures hiérarchiques.",
-    "code": "// Exemple de tableau d'objets avec des dates\nconst data = [\n  { id: 1, date: '2023-10-01', value: 10 },\n  { id: 2, date: '2023-10-01', value: 20 },\n  { id: 3, date: '2023-10-02', value: 30 }\n];\n\n// Fonction pour regrouper par date\nfunction groupByDate(arr) {\n  return arr.reduce((acc, item) => {\n    const date = item.date;\n    if (!acc[date]) {\n      acc[date] = [];\n    }\n    acc[date].push(item);\n    return acc;\n  }, {});\n}\n\n// Utilisation de la fonction\nconst groupedData = groupByDate(data);\nconsole.log(groupedData);",
-    "previewHtml": ""
-  },
-  {
-    "id": "py-datetime-strftime-parse",
-    "lang": "python",
-    "title": "Parser une chaîne de caractères en objet datetime avec strftime()",
-    "intents": [
-      "parser date string python",
-      "datetime.strptime exemple",
-      "formatage date python strftime",
-      "utiliser strftime pour parser"
-    ],
-    "summary": "La méthode `strptime` de la classe `datetime` permet de convertir une chaîne de caractères en un objet `datetime`, en utilisant un format spécifié. Cette fonction est utile pour le traitement et l'analyse des dates stockées sous forme de chaînes.",
-    "code": "# Importer la classe datetime du module datetime\nfrom datetime import datetime\n\ndef parse_date(date_str, date_format):\n    \"\"\"\n    Convertit une chaîne de caractères en objet datetime selon un format donné.\n    :param date_str: Chaîne de caractères représentant la date\n    :param date_format: Format de la date (ex: '%Y-%m-%d')\n    :return: Objet datetime\n    \"\"\"\n    return datetime.strptime(date_str, date_format)\n\n# Exemple d'utilisation\ndate_string = '2023-10-05'\ndate_format = '%Y-%m-%d'\nparsed_date = parse_date(date_string, date_format)\nprint(parsed_date)  # Affiche: 2023-10-05 00:00:00",
-    "previewHtml": ""
-  },
-  {
-    "id": "py-logging-with-context",
-    "lang": "python",
-    "title": "Ajouter des informations de contexte aux messages de journalisation en Python",
-    "intents": [
-      "ajouter contexte à logs python",
-      "logger avec variables dans message",
-      "journalisation avec données supplémentaires",
-      "contextualiser messages de log",
-      "informer logs avec metadata"
-    ],
-    "summary": "En utilisant le module logging en Python, vous pouvez facilement ajouter des informations de contexte aux messages de journalisation en utilisant des placeholders et en passant les variables comme paramètres. Cela améliore la lisibilité et l'analyse des logs.",
-    "code": "import logging\n\n# Configurer le logger\ndef configure_logger(name):\n    logger = logging.getLogger(name)\n    handler = logging.StreamHandler()\n    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')\n    handler.setFormatter(formatter)\n    logger.addHandler(handler)\n    return logger\n\n# Utiliser le logger avec contexte\ndef log_with_context(logger, message, user_id, session_id):\n    # Ajouter des informations de contexte au message\n    context_message = f\"{message} (User ID: {user_id}, Session ID: {session_id})\"\n    logger.info(context_message)\n\n# Exemple d'utilisation\nlogger = configure_logger('example')\nlog_with_context(logger, 'Action effectuée', user_id=12345, session_id='abcde6789')",
-    "previewHtml": ""
-  },
-  {
-    "id": "css-keyframes-reduced-motion-off",
-    "lang": "css",
-    "title": "Définir des animations avec @keyframes tout en respectant la préférence du navigateur pour le mouvement réduit",
-    "intents": [
-      "animation keyframes css",
-      "respecter reduced motion css",
-      "css animation media query",
-      "préférence utilisateur mouvement réduit",
-      "accessibilité animations css"
-    ],
-    "summary": "L'utilisation de @keyframes en combinant une requête média pour la préférence du navigateur 'prefers-reduced-motion' permet de créer des animations fluides tout en respectant les souhaits d'utilisateurs désireux de réduire le mouvement sur l'écran.",
-    "code": "/* Définir une animation avec keyframes */\n@keyframes fadeIn {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n\n/* Appliquer l'animation si le navigateur ne préfère pas le mouvement réduit */\n.element {\n  animation: fadeIn 2s ease-in-out;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .element {\n    animation: none;\n  }\n}",
-    "previewHtml": "<style>@keyframes fadeIn {from { opacity: 0; } to { opacity: 1; }}.element { width: 50px; height: 50px; background-color: #C45B3B; animation: fadeIn 2s ease-in-out; }.reduced-motion .element { animation: none; }}</style><div style=\"background:#F7F4EF;padding:20px;\"><div class=\"element\"></div></div>"
-  },
-  {
-    "id": "js-fetch-api-with-headers",
-    "lang": "js",
-    "title": "Effectuer une requête fetch avec des en-têtes personnalisés en JavaScript",
-    "intents": [
-      "fetch api avec headers js",
-      "ajouter headers à fetch request",
-      "utiliser fetch avec custom headers",
-      "requête fetch avec authorization header",
-      "headers dans fetch call"
-    ],
-    "summary": "La méthode fetch permet d'envoyer des requêtes HTTP en JavaScript. En ajoutant des en-têtes personnalisés, on peut contrôler les options de la requête, comme l'autorisation ou le type de contenu.",
-    "code": "// Effectuer une requête fetch avec des en-têtes personnalisés\nfetch('https://api.example.com/data', {\n  method: 'GET',\n  headers: {\n    'Authorization': 'Bearer YOUR_ACCESS_TOKEN',\n    'Content-Type': 'application/json'\n  }\n})\n.then(response => response.json())\n.then(data => console.log(data))\n.catch(error => console.error('Erreur:', error));",
-    "previewHtml": ""
-  },
-  {
-    "id": "html-meta-theme-color-custom",
-    "lang": "html",
-    "title": "Personnalisation de la couleur du thème pour les navigateurs",
-    "intents": [
-      "meta theme color html",
-      "personnaliser icône onglet html",
-      "couleur thème mobile html",
-      "ajouter meta viewport html",
-      "style onglet navigateur html"
-    ],
-    "summary": "La balise <meta name=\"theme-color\"> permet de définir la couleur du thème pour les navigateurs, notamment pour l'onglet et le barre d'état sur mobile. Cela améliore l'expérience utilisateur en harmonisant visuellement l'apparence.",
-    "code": "<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <meta name=\"theme-color\" content=\"#C45B3B\">\n  <title>Document</title>\n</head>",
-    "previewHtml": "<style>.preview{background:#F7F4EF;border:1px solid #EFEAE1;padding:20px;font-family:sans-serif;color:#22211F}.meta{display:block;margin-bottom:10px}.meta span{color:#C45B3B}</style><div class=\"preview\"><div class=\"meta\">Meta charset: <span>UTF-8</span></div><div class=\"meta\">Meta viewport: <span>width=device-width, initial-scale=1.0</span></div><div class=\"meta\">Theme color: <span>#C45B3B</span></div></div>"
   },
   {
     "id": "css-text-shadow-multiple-layers",
@@ -3967,36 +3144,6 @@
     "summary": "Les écouteurs d'événements passifs améliorent les performances du scroll en évitant de bloquer le défilement pour exécuter des fonctions JavaScript, ce qui est particulièrement utile pour les gestionnaires d'événements touch et mousewheel.",
     "code": "// Ajouter un écouteur d'événement passif\nwindow.addEventListener('scroll', function(event) {\n  console.log('Scrolling...');\n}, { passive: true });",
     "previewHtml": ""
-  },
-  {
-    "id": "css-text-transformations-language-specific",
-    "lang": "css",
-    "title": "Transformations de texte spécifiques à la langue",
-    "intents": [
-      "transformer texte majuscules css",
-      "texte minuscules css",
-      "majuscules en français css",
-      "minuscules en anglais css",
-      "capitalisation automatique css"
-    ],
-    "summary": "Les propriétés text-transform permettent de transformer le casse des lettres dans un texte, facilitant ainsi l'adaptation aux spécificités linguistiques comme la capitalisation différente entre les langues.",
-    "code": "/* Transformation du texte en majuscules */\n.uppercase {\n  text-transform: uppercase;\n}\n\n/* Transformation du texte en minuscules */\n.lowercase {\n  text-transform: lowercase;\n}",
-    "previewHtml": "<style>.tt{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.tt-row{display:flex;align-items:center;gap:12px}</style><div class=\"tt\"><div class=\"tt-row\"><span class=\"uppercase\">Texte en majuscules</span></div><div class=\"tt-row\"><span class=\"lowercase\">Texte en minuscules</span></div></div>"
-  },
-  {
-    "id": "css-text-transformations-capitalize",
-    "lang": "css",
-    "title": "Transformation des textes en majuscules ou minuscules spécifiques",
-    "intents": [
-      "transformer texte uppercase css",
-      "texte lowercase css",
-      "capitiliser texte css",
-      "majuscule et minuscule css",
-      "style texte transformé css"
-    ],
-    "summary": "Les propriétés text-transform permettent de transformer le texte en majuscules, minuscules ou une combinaison des deux, ce qui peut améliorer la lisibilité et l'esthétique sans altérer le contenu réel.",
-    "code": "/* Transformations du texte */\n.uppercase {\n  text-transform: uppercase;\n}\n\n.lowercase {\n  text-transform: lowercase;\n}\n\n.capitalize {\n  text-transform: capitalize;\n}",
-    "previewHtml": "<style>.tt{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.tt-row{display:flex;align-items:center;gap:12px}</style><div class=\"tt\"><div class=\"tt-row\"><span class=\"uppercase\">Texte en majuscules</span></div><div class=\"tt-row\"><span class=\"lowercase\">texte en minuscules</span></div><div class=\"tt-row\"><span class=\"capitalize\">texte avec première lettre en majuscule</span></div></div>"
   },
   {
     "id": "js-event-touchstart",
@@ -4072,21 +3219,6 @@
     "previewHtml": ""
   },
   {
-    "id": "html-embed-responsive-audio",
-    "lang": "html",
-    "title": "Audio Embed Responsive",
-    "intents": [
-      "intégrer audio responsive html",
-      "audio responsive avec embed",
-      "responsive audio player html",
-      "audio element responsive design",
-      "embed audio responsive tag"
-    ],
-    "summary": "Pour intégrer un lecteur d'audio responsive dans une page HTML, utilisez l'élément <audio> et des CSS pour s'adapter à différentes tailles d'écran. Cela garantit que le joueur est toujours visible et facile à utiliser sur tous les appareils.",
-    "code": "<div class=\"responsive-audio\">\n  <audio controls>\n    <source src=\"example.mp3\" type=\"audio/mpeg\">\n    Votre navigateur ne prend pas en charge l'élément audio.\n  </audio>\n</div>\n\n<style>\n.responsive-audio {\n  width: 100%;\n  max-width: 600px;\n  margin: 0 auto;\n}\n\naudio {\n  width: 100%;\n  border-radius: 8px;\n  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);\n}\n</style>",
-    "previewHtml": "<style>.ra{width:100%;max-width:600px;margin:0 auto}.ra audio{width:100%;border-radius:8px;box-shadow:0 4px 8px rgba(0,0,0,0.1)}</style><div class=\"ra\"><audio controls><source src=\"data:audio/mpeg;base64,UklGRiX/AABXQVZFZm10IBAAAAABAAEAQB8wAAAAdzRFTkSuQmCC\" type=\"audio/mpeg\">Votre navigateur ne prend pas en charge l'élément audio.</audio></div>"
-  },
-  {
     "id": "css-background-clip-text",
     "lang": "css",
     "title": "Background Clip Text",
@@ -4117,36 +3249,6 @@
     "previewHtml": ""
   },
   {
-    "id": "py-pathlib-create-directory",
-    "lang": "python",
-    "title": "Création de répertoires avec pathlib",
-    "intents": [
-      "créer répertoire python",
-      "pathlib mkdir exemple",
-      "gérer dossiers en python",
-      "créer arborescence répertoires",
-      "utiliser pathlib pour créer dossier"
-    ],
-    "summary": "La bibliothèque pathlib fournit une API orientée objet pour manipuler les chemins de fichiers et les répertoires, facilitant ainsi la création de dossiers avec des options comme l'existence parentale.",
-    "code": "# Importer le module pathlib\nfrom pathlib import Path\n\ndef create_directory(path):\n    \"\"\"\n    Crée un répertoire à partir du chemin donné.\n    Si les parents n'existent pas, ils sont créés automatiquement.\n    \n    :param path: Chemin du répertoire à créer (str ou Path)\n    :return: None\n    \"\"\"\n    # Convertir en objet Path si ce n'est pas déjà le cas\n    path = Path(path)\n    # Créer le répertoire avec les parents nécessaires\n    path.mkdir(parents=True, exist_ok=True)\n\n# Exemple d'utilisation\ncreate_directory('example/new_folder')",
-    "previewHtml": ""
-  },
-  {
-    "id": "js-fetch-api-retries",
-    "lang": "js",
-    "title": "Gestion des retours en cas d'échec de la requête fetch avec réessais",
-    "intents": [
-      "gérer erreurs fetch js",
-      "fetch api retry mechanism",
-      "réessayer requête échouée js",
-      "traitement erreur réseau fetch",
-      "implémenter mécanisme de reconnexion fetch"
-    ],
-    "summary": "Pour gérer les retours en cas d'échec de la requête fetch, il est utile d'implémenter un mécanisme de réessais. Cela permet d'améliorer la robustesse des applications en gérant temporairement les erreurs réseau.",
-    "code": "// Fonction pour effectuer une requête fetch avec un nombre limité de tentatives\nasync function fetchDataWithRetries(url, options = {}, retries = 3) {\n  let attempt = 0;\n  while (attempt < retries) {\n    try {\n      const response = await fetch(url, options);\n      if (!response.ok) {\n        throw new Error(`HTTP error! status: ${response.status}`);\n      }\n      return response.json();\n    } catch (error) {\n      attempt++;\n      console.warn(`Attempt ${attempt} failed. Retrying...`, error);\n      if (attempt >= retries) {\n        throw new Error('Max retries reached. Fetch failed.');\n      }\n    }\n  }\n}\n\n// Utilisation de la fonction avec un nombre maximum de tentatives\nfetchDataWithRetries('https://api.example.com/data', {}, 5)\n  .then(data => console.log('Data:', data))\n  .catch(error => console.error('Error:', error));",
-    "previewHtml": ""
-  },
-  {
     "id": "html-meta-robots-index-follow",
     "lang": "html",
     "title": "Méta-balises robots pour contrôle de l'indexation et du suivi",
@@ -4160,21 +3262,6 @@
     "summary": "Les méta-balises robots permettent de contrôler comment les moteurs de recherche indexent et suivent une page, offrant un contrôle fin sur la visibilité et le référencement.",
     "code": "<meta name=\"robots\" content=\"index, follow\">\n<!-- Autoriser l'indexation et le suivi des liens -->\n\n<meta name=\"robots\" content=\"noindex, nofollow\">\n<!-- Interdire l'indexation et le suivi des liens -->",
     "previewHtml": "<style>.meta{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.meta-row{display:flex;align-items:center;gap:12px}</style><div class=\"meta\"><div class=\"meta-row\"><span>Indexation : </span><span>Oui</span></div><div class=\"meta-row\"><span>Suivi des liens : </span><span>Oui</span></div></div>"
-  },
-  {
-    "id": "js-promise-async-await",
-    "lang": "js",
-    "title": "Introduction à l'utilisation de Promises et async/await en JavaScript",
-    "intents": [
-      "promesses javascript",
-      "async await js",
-      "gestion des erreurs promesse",
-      "attente asynchrone js",
-      "callback hell solution"
-    ],
-    "summary": "Les Promises et async/await permettent de gérer les opérations asynchrones de manière plus lisible et efficace, évitant ainsi le 'callback hell' et améliorant la gestion des erreurs.",
-    "code": "// Définir une fonction qui retourne une Promise\nfunction fetchData() {\n  return new Promise((resolve, reject) => {\n    setTimeout(() => {\n      resolve('Données récupérées');\n    }, 1000);\n  });\n}\n\n// Utiliser async/await pour attendre la résolution de la Promise\nasync function getData() {\n  try {\n    const data = await fetchData();\n    console.log(data); // Affiche 'Données récupérées'\n  } catch (error) {\n    console.error('Erreur :', error);\n  }\n}\n\ngetData();",
-    "previewHtml": ""
   },
   {
     "id": "py-datetime-date-range",
@@ -4265,51 +3352,6 @@
     "previewHtml": ""
   },
   {
-    "id": "css-clip-path-custom-shapes",
-    "lang": "css",
-    "title": "Utilisation de clip-path pour créer des formes personnalisées",
-    "intents": [
-      "créer forme triangle css",
-      "utiliser clip-path rectangle arrondi",
-      "dessiner cercle avec clip-path",
-      "clip-path polygon exemple",
-      "forme étoile avec clip-path"
-    ],
-    "summary": "La propriété clip-path permet de découper et de redessiner des éléments HTML en formes personnalisées, offrant une flexibilité design sans recours à l'utilisation d'images externes.",
-    "code": "/* Créer un triangle */\n.triangle {\n  width: 0;\n  height: 0;\n  border-left: 50px solid transparent;\n  border-right: 50px solid transparent;\n  border-bottom: 100px solid #C45B3B;\n}\n\n/* Créer un cercle */\n.circle {\n  width: 100px;\n  height: 100px;\n  background-color: #C45B3B;\n  border-radius: 50%;\n}",
-    "previewHtml": "<style>.shapes{display:flex;gap:20px;background:#F7F4EF;padding:20px}.shape{width:100px;height:100px}.triangle{border-left:50px solid transparent;border-right:50px solid transparent;border-bottom:100px solid #C45B3B;}.circle{background-color:#C45B3B;border-radius:50%;}</style><div class=\"shapes\"><div class=\"shape triangle\"></div><div class=\"shape circle\"></div></div>"
-  },
-  {
-    "id": "css-container-query-breakpoints",
-    "lang": "css",
-    "title": "Introduction aux container queries avec des points de rupture spécifiques",
-    "intents": [
-      "container query css",
-      "breakpoint dans container query",
-      "responsive design avancé",
-      "taille dynamique du conteneur",
-      "modulation de style basée sur le conteneur"
-    ],
-    "summary": "Les container queries permettent d'appliquer des styles en fonction de la taille et des propriétés du conteneur parent, offrant un contrôle précis pour l'adaptation aux différentes tailles de viewport.",
-    "code": "/* Container query avec points de rupture spécifiques */\n.container {\n  container-type: inline-size;\n}\n\n@container (min-width: 300px) {\n  .item {\n    background-color: #C45B3B;\n  }\n}\n\n@container (max-width: 600px) {\n  .item {\n    background-color: #22211F;\n  }\n}",
-    "previewHtml": "<style>.c{display:flex;flex-direction:column;gap:10px;background:#F7F4EF;border:1px solid #EFEAE1;border-radius:8px;padding:14px;font-family:system-ui,sans-serif;font-size:13px;color:#22211F}.container{container-type:inline-size;width:50%;margin:auto}.item{padding:10px;text-align:center;border-radius:4px}</style><div class=\"c\"><div class=\"container\"><div class=\"item\">Item 1</div><div class=\"item\">Item 2</div></div></div>"
-  },
-  {
-    "id": "py-typed-dictionaries-dataclasses",
-    "lang": "python",
-    "title": "Création et utilisation de dictionnaires typés avec dataclasses en Python",
-    "intents": [
-      "créer un dictionnaire typé python",
-      "utiliser dataclasses pour typer des dictionnaires",
-      "typer les clés et valeurs d'un dictionnaire",
-      "dataclasses avec annotations de type",
-      "dictionnaires typés en python 3.9+"
-    ],
-    "summary": "Les dataclasses en Python permettent de créer facilement des classes immuables avec des champs typés, facilitant ainsi la gestion et l'utilisation de dictionnaires structurés.",
-    "code": "# Importer les modules nécessaires\nfrom typing import Dict, Any\nfrom dataclasses import dataclass, asdict\n\ndef create_typed_dict(key_type: type, value_type: type) -> Dict[key_type, value_type]:\n    \"\"\"\n    Crée un dictionnaire typé avec des clés et valeurs de types spécifiés.\n    \"\"\"\n    return {}\n\ndef add_to_dict(typed_dict: Dict[Any, Any], key: Any, value: Any) -> None:\n    \"\"\"\n    Ajoute une paire clé-valeur au dictionnaire typé en vérifiant les types.\n    \"\"\"\n    if not isinstance(key, type(typed_dict.keys())) or not isinstance(value, type(typed_dict.values())):\n        raise TypeError(\"Les types de la clé et de la valeur ne correspondent pas à ceux du dictionnaire typé.\")\n    typed_dict[key] = value\n\n# Exemple d'utilisation\n@dataclass(frozen=True)\nclass TypedDictExample:\n    data: Dict[int, str]\n\n# Créer un dictionnaire typé\ntyped_dict = create_typed_dict(int, str)\nadd_to_dict(typed_dict, 1, \"un\")\nadd_to_dict(typed_dict, 2, \"deux\")\n\n# Convertir le dataclass en dictionnaire standard\nstandard_dict = asdict(TypedDictExample(data=typed_dict))",
-    "previewHtml": ""
-  },
-  {
     "id": "js-localstorage-encryption",
     "lang": "js",
     "title": "Stockage sécurisé des données dans localStorage avec chiffrement JavaScript",
@@ -4321,20 +3363,7 @@
       "localstorage encryption technique"
     ],
     "summary": "Chiffrer les données avant de les stocker dans localStorage offre une protection contre l'accès non autorisé. Cependant, il est important de noter que le chiffrement côté client ne doit pas être considéré comme une solution de sécurité complète.",
-    "code": "// Fonction pour chiffrer des données avec AES\nfunction encryptData(data, key) {\n  const iv = crypto.getRandomValues(new Uint8Array(12));\n  const cipher = new TextEncoder().encode(data);\n  const encrypted = crypto.subtle.encrypt(\n    { name: 'AES-GCM', iv: iv },\n    key,\n    cipher\n  );\n  return Promise.all([encrypted, iv]);\n}\n\n// Fonction pour déchiffrer des données stockées dans localStorage\nfunction decryptData(encryptedData, key, iv) {\n  const decrypted = crypto.subtle.decrypt(\n    { name: 'AES-GCM', iv: iv },\n    key,\n    encryptedData\n  );\n  return decrypted.then(buffer => new TextDecoder().decode(buffer));\n}\n\n// Exemple d'utilisation\nconst data = 'Données sensibles';\ncrypto.subtle.importKey(\n  'raw',\n  new TextEncoder().encode('Une clé secrète longue'),\n  { name: 'AES-GCM' },\n  true,\n  ['encrypt', 'decrypt']\n).then(key => {\n  encryptData(data, key).then(([encryptedData, iv]) => {\n    localStorage.setItem('secureData', JSON.stringify({ encryptedData, iv }));\n\n    const storedData = JSON.parse(localStorage.getItem('secureData'));\n    decryptData(storedData.encryptedData, key, storedData.iv).then(decryptedData => {\n      console.log(decryptedData); // Affiche 'Données sensibles'\n    });\n  });\n});",
-    "previewHtml": ""
-  },
-  {
-    "id": "json-api-documentation-openapi-examples",
-    "lang": "json",
-    "title": "Création d'exemples détaillés de documentation API OpenAPI",
-    "intents": [
-      "exemples openapi json",
-      "documenter api avec openapi",
-      "créer spécification api openapi"
-    ],
-    "summary": "La documentation d'API OpenAPI utilise des exemples détaillés pour clarifier les requêtes et réponses possibles, facilitant ainsi l'intégration par les développeurs.",
-    "code": "{\n  \"openapi\": \"3.0.0\",\n  \"info\": {\n    \"title\": \"API Example\",\n    \"version\": \"1.0.0\"\n  },\n  \"paths\": {\n    \"/users/{id}\": {\n      \"get\": {\n        \"summary\": \"Get a user by ID\",\n        \"parameters\": [\n          {\n            \"name\": \"id\",\n            \"in\": \"path\",\n            \"required\": true,\n            \"schema\": {\n              \"type\": \"integer\"\n            }\n          }\n        ],\n        \"responses\": {\n          \"200\": {\n            \"description\": \"A user object\",\n            \"content\": {\n              \"application/json\": {\n                \"examples\": {\n                  \"example1\": {\n                    \"summary\": \"Example of a user\",\n                    \"value\": {\n                      \"id\": 1,\n                      \"name\": \"John Doe\"\n                    }\n                  }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+    "code": "// Chiffrement AES-GCM côté client (ne remplace jamais une sécurité serveur)\nasync function encryptToStorage(storageKey, plainText, cryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12));\n  const encoded = new TextEncoder().encode(plainText);\n  const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, encoded);\n  // Convertit les octets en tableaux d'entiers sérialisables en JSON\n  const payload = {\n    iv: Array.from(iv),\n    data: Array.from(new Uint8Array(cipherBuf)),\n  };\n  localStorage.setItem(storageKey, JSON.stringify(payload));\n}\n\nasync function decryptFromStorage(storageKey, cryptoKey) {\n  const raw = localStorage.getItem(storageKey);\n  if (!raw) return null;\n  const { iv, data } = JSON.parse(raw);\n  const plainBuf = await crypto.subtle.decrypt(\n    { name: 'AES-GCM', iv: new Uint8Array(iv) },\n    cryptoKey,\n    new Uint8Array(data)\n  );\n  return new TextDecoder().decode(plainBuf);\n}",
     "previewHtml": ""
   },
   {

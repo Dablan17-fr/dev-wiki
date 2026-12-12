@@ -34,8 +34,8 @@
 </head>
 <body>
 
-  <!-- En-tête universel (compatible safe-area iPhone / Pixel / Desktop) -->
-<header class="site-header">
+  <!-- En-tête universel (compatible safe-area iPhone / Android / Desktop) -->
+  <header class="site-header">
     <div class="container header-top">
       <a href="/" id="btn-brand-reload" class="brand" title="Recharger dev-wiki">
         <span class="brand-mark" aria-hidden="true">§</span>
@@ -109,6 +109,11 @@
           <button type="button" class="chip chip-toggle" id="filter-preview" aria-pressed="false">Aperçu</button>
 
           <div class="filter-right">
+            <select id="cards-sort" class="sort-select" aria-label="Trier les fiches">
+              <option value="relevance">Pertinence</option>
+              <option value="title">Titre (A → Z)</option>
+              <option value="lang">Langage</option>
+            </select>
             <span id="results-count" class="results-count">0 fiche</span>
             <button type="button" id="mobile-cols-btn" class="btn btn-small mobile-only" title="Basculer 2 colonnes / 1 colonne">2 col.</button>
           </div>
@@ -746,6 +751,7 @@
         </label>
 
         <div class="scripts-buttons">
+          <button type="button" class="btn btn-secondary btn-small script-run-btn" data-script="audit_fiches">Auditer la base</button>
           <button type="button" class="btn btn-primary btn-small script-run-btn" data-script="generate_fiches">generate_fiches</button>
           <button type="button" class="btn btn-secondary btn-small script-run-btn" data-script="clean_fiches">clean_fiches</button>
           <button type="button" class="btn btn-primary btn-small script-run-btn" data-script="generate_nuit">generate_nuit</button>
@@ -846,7 +852,7 @@
             <h3>Sauvegardes (data/backups/)</h3>
             <button type="button" id="btn-create-backup" class="btn btn-primary btn-small">+ Créer une sauvegarde</button>
           </div>
-          <p class="panel-desc">Conserve automatiquement les 10 dernières sauvegardes manuelles (tes fichiers <code>.bak</code> existants ne sont jamais touchés).</p>
+          <p class="panel-desc">Conserve automatiquement les 10 dernières sauvegardes. Chaque restauration crée d'abord un instantané de sécurité.</p>
           <div id="backups-list" class="simple-list"></div>
         </div>
 
@@ -864,19 +870,20 @@
           <div id="fonts-list" class="simple-list"></div>
         </div>
       </div>
+
       <!-- Synchronisation GitHub -->
-      <div class="panel" style="margin-top: 1.2rem;">
+      <div class="panel git-panel">
         <div class="panel-head">
           <h3>Synchronisation GitHub</h3>
           <span id="git-badge" class="script-badge">Inconnu</span>
         </div>
-        <p class="panel-desc">Exécute <code>git add -A</code>, <code>git commit</code> et <code>git push</code> depuis le serveur (refuse automatiquement si <code>.env</code> ou <code>sessions.json</code> apparaît).</p>
+        <p class="panel-desc">Exécute <code>git add -A</code>, <code>git commit</code> et <code>git push</code> depuis le serveur (refuse automatiquement si <code>.env</code>, <code>sessions.json</code> ou un backup apparaît).</p>
         <div class="font-install-row">
-          <input type="text" id="git-commit-msg" maxlength="120" placeholder="Message de commit (ex. fix: thème sombre et liens associés)">
+          <input type="text" id="git-commit-msg" maxlength="120" placeholder="Message de commit (ex. fix: audit sécurité et recherche)">
           <button type="button" id="btn-git-status" class="btn btn-secondary btn-small">Actualiser status</button>
           <button type="button" id="btn-git-push" class="btn btn-primary btn-small">Commit &amp; Push</button>
         </div>
-        <pre id="git-output" class="code-block script-console" style="margin-top: 0.75rem; min-height: 90px;">Clique sur « Actualiser status » pour voir les fichiers modifiés.</pre>
+        <pre id="git-output" class="code-block script-console git-console">Clique sur « Actualiser status » pour voir les fichiers modifiés.</pre>
       </div>
     </section>
   </main>
@@ -933,7 +940,7 @@
           ></iframe>
         </div>
 
-<div class="modal-section">
+        <div class="modal-section">
           <div class="modal-section-head">
             <h3>Notes perso</h3>
             <span id="modal-note-status" class="muted"></span>
@@ -1035,7 +1042,7 @@
       </div>
     </form>
   </dialog>
-  
+
   <script type="module" src="/app.js"></script>
 </body>
 </html>

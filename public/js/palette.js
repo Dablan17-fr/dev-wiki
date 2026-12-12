@@ -1,4 +1,11 @@
-import { appState, normalizeText, runRedo, runUndo } from './api.js';
+import {
+  appState,
+  isPasswordAuthEnabled,
+  logoutSession,
+  normalizeText,
+  runRedo,
+  runUndo,
+} from './api.js';
 
 // Liste officielle des raccourcis et commandes (affichée dans Outils Dev et la modale ?)
 export const SHORTCUTS_LIST = [
@@ -63,10 +70,27 @@ export function initPaletteAndShortcuts(actions) {
   let selectedIdx = 0;
 
   function buildCatalog() {
+    // Adapte la commande d'authentification selon le mode actif (session vs token local)
+    const authCommand = isPasswordAuthEnabled()
+      ? {
+          type: 'Action',
+          title: 'Se déconnecter',
+          sub: 'Fermer la session en cours et revenir à la page de connexion',
+          keywords: 'deconnexion logout session quitter auth securite',
+          run: () => logoutSession(),
+        }
+      : {
+          type: 'Action',
+          title: 'Configurer le token d’écriture',
+          sub: 'Définir X-Auth-Token pour ce navigateur',
+          keywords: 'token cle auth securite',
+          run: () => actions.openToken(),
+        };
+
     const staticCommands = [
       { type: 'Action', title: 'Basculer mode clair / sombre', sub: 'Synchronisé sur tous tes appareils', keywords: 'theme dark light nuit sombre clair', run: () => actions.toggleTheme() },
       { type: 'Action', title: 'Créer une sauvegarde de fiches.json', sub: 'Enregistre un instantané dans data/backups/', keywords: 'backup sauvegarde export', run: () => actions.createBackup() },
-      { type: 'Action', title: 'Configurer le token d’écriture', sub: 'Définir X-Auth-Token pour ce navigateur', keywords: 'token cle auth securite', run: () => actions.openToken() },
+      authCommand,
       { type: 'Action', title: 'Afficher les raccourcis clavier', sub: 'Liste des commandes rapides (?)', keywords: 'aide raccourcis shortcuts commandes', run: () => openHelpModal() },
       { type: 'Action', title: 'Annuler dernière action (Ctrl+Z)', sub: 'Historique interface', keywords: 'undo annuler retour', run: () => runUndo() },
       { type: 'Action', title: 'Rétablir dernière action (Ctrl+Y)', sub: 'Historique interface', keywords: 'redo retablir', run: () => runRedo() },

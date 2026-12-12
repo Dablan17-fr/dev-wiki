@@ -28,6 +28,23 @@ const authState = {
   csrfToken: '',
 };
 
+export function isPasswordAuthEnabled() {
+  return authState.enabled;
+}
+
+export async function logoutSession() {
+  const headers = {};
+  if (authState.csrfToken) {
+    headers['X-CSRF-Token'] = authState.csrfToken;
+  }
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', headers });
+  } catch {
+    // Ignore une erreur réseau lors de la déconnexion
+  }
+  window.location.replace('/login');
+}
+
 // =========================================================================
 // NOTIFICATIONS & PRESSE-PAPIERS (COMPATIBLE HTTP LAN)
 // =========================================================================
@@ -104,7 +121,7 @@ export async function initTokenModal() {
   const openBtn = document.getElementById('btn-token');
   const closeBtn = document.getElementById('token-close');
 
-  // Vérifie en priorité l'état de session serveur (Option B)
+  // Vérifie en priorité l'état de session serveur
   try {
     const res = await fetch('/api/auth/me', { cache: 'no-store' });
     const info = await res.json();
@@ -121,15 +138,14 @@ export async function initTokenModal() {
       }
     }
   } catch {
-    // Fallback mode local sans session
+    // Repli en mode local sans session
   }
 
   if (!modal || !form) return true;
 
   openBtn?.addEventListener('click', async () => {
     if (authState.enabled) {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.replace('/login');
+      await logoutSession();
       return;
     }
     openTokenModal();

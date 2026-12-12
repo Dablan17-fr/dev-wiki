@@ -43,6 +43,7 @@ export function initManage({ onCardsUpdated } = {}) {
   const btnInstallFont = document.getElementById('btn-install-font');
   const fontStatus = document.getElementById('font-status');
   const fontsList = document.getElementById('fonts-list');
+
   // Synchronisation GitHub
   const gitBadge = document.getElementById('git-badge');
   const gitCommitMsg = document.getElementById('git-commit-msg');
@@ -150,10 +151,10 @@ export function initManage({ onCardsUpdated } = {}) {
       } else {
         clearTimeout(pollTimer);
         pollTimer = null;
-        // Si un script vient de se terminer, recharge l'index et les stats
         if (wasRunning) {
           wasRunning = false;
           await loadStats();
+          await loadBackups();
           await onCardsUpdated?.();
         }
       }
@@ -180,7 +181,6 @@ export function initManage({ onCardsUpdated } = {}) {
       const count = Math.max(1, Math.min(200, Number(scriptCountInput?.value) || 10));
       const lmStudioUrl = lmUrlInput?.value.trim() || appState.userData.lmStudioUrl;
 
-      // Demande confirmation si le mode écriture (--apply / --merge) est coché
       if (apply && (scriptId === 'clean_fiches' || scriptId === 'clean_nuit' || scriptId === 'audit_nuit')) {
         const confirmed = confirm(
           `Lancer ${scriptId} en mode ÉCRITURE RÉELLE (--apply / --merge) ?`
@@ -315,7 +315,7 @@ export function initManage({ onCardsUpdated } = {}) {
   });
 
   // =========================================================================
-  // 5. SAUVEGARDES MANUELLES (data/backups/)
+  // 5. SAUVEGARDES & RESTAURATION EN 1 CLIC (data/backups/)
   // =========================================================================
   function renderBackups(list) {
     if (!backupsList) return;
@@ -344,7 +344,32 @@ export function initManage({ onCardsUpdated } = {}) {
       sub.textContent = `${b.createdAt} · ${b.sizeKb} Ko`;
 
       meta.append(name, sub);
-      row.appendChild(meta);
+
+      const restoreBtn = document.createElement('button');
+      restoreBtn.type = 'button';
+      restoreBtn.className = 'btn btn-secondary btn-small';
+      restoreBtn.textContent = 'Restaurer';
+      restoreBtn.addEventListener('click', async () => {
+        const okConfirm = confirm(
+          `Restaurer « ${b.name} » ? Une sauvegarde de sécurité de la base actuelle sera créée avant remplacement.`
+        );
+        if (!okConfirm) return;
+
+        restoreBtn.disabled = true;
+        try {
+          const res = await apiPost('/api/backups/restore', { name: b.name });
+          renderBackups(res.backups || []);
+          await loadStats();
+          await onCardsUpdated?.();
+          showToast(res.message || 'Sauvegarde restaurée');
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          restoreBtn.disabled = false;
+        }
+      });
+
+      row.append(meta, restoreBtn);
       backupsList.appendChild(row);
     });
   }
@@ -469,7 +494,7 @@ export function initManage({ onCardsUpdated } = {}) {
     }
   });
 
-// =========================================================================
+  // =========================================================================
   // 7. SYNCHRONISATION GITHUB (STATUS + COMMIT & PUSH)
   // =========================================================================
   async function loadGitStatus() {
@@ -514,7 +539,7 @@ export function initManage({ onCardsUpdated } = {}) {
     }
   });
 
-async function loadManageData() {
+  async function loadManageData() {
     syncLmStudioUrlInput();
     await Promise.all([loadStats(), loadBackups(), loadFonts(), pollScriptStatus(), loadGitStatus()]);
   }
@@ -525,5 +550,6 @@ async function loadManageData() {
     loadBackups,
     loadFonts,
     loadGitStatus,
+    createBackupNow,
   };
 }

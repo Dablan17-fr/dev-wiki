@@ -35,10 +35,20 @@ function isTypingTarget(el) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
 }
 
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Ignore hors HTTPS / localhost
+    });
+  }
+}
+
 async function bootstrap() {
   // 1. Vérifie d'abord la session / mode auth avant tout appel API
   const canProceed = await initTokenModal();
   if (!canProceed) return;
+
+  registerServiceWorker();
 
   const navBtns = document.querySelectorAll('.main-nav .nav-btn[data-view]');
   const views = document.querySelectorAll('main .view');
@@ -53,7 +63,7 @@ async function bootstrap() {
   const promptsApi = initPrompts();
 
   let manageApi = null;
-const cardsApi = initCards({
+  const cardsApi = initCards({
     onDataChanged: () => {
       promptsApi.updateIdsInfo();
       if (appState.activeView === 'view-manage') {
@@ -72,7 +82,7 @@ const cardsApi = initCards({
       }
     },
   });
-  
+
   manageApi = initManage({
     onCardsUpdated: async () => {
       await cardsApi.loadIndex(true);
@@ -111,7 +121,7 @@ const cardsApi = initCards({
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
-// 4. Bascule thème clair / sombre synchronisée
+  // 4. Bascule thème clair / sombre synchronisée
   async function toggleTheme() {
     const prev = appState.userData.theme === 'dark' ? 'dark' : 'light';
     const next = prev === 'dark' ? 'light' : 'dark';
@@ -211,7 +221,15 @@ const cardsApi = initCards({
     }
   });
 
-  // 7. Chargement initial des préférences et données depuis le serveur
+  // 7. Ouverture directe d'une fiche via lien #fiche=<id>
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash.startsWith('#fiche=')) {
+      switchView('view-cards', false);
+      cardsApi.openFromHash();
+    }
+  });
+
+  // 8. Chargement initial des préférences et données depuis le serveur
   try {
     const userData = await apiGet('/api/user-data');
     appState.userData = { ...appState.userData, ...userData };
@@ -219,7 +237,7 @@ const cardsApi = initCards({
     showToast(`Préférences par défaut : ${err.message}`);
   }
 
-applyGlobalTheme(appState.userData.theme);
+  applyGlobalTheme(appState.userData.theme);
   applyGlobalAccent(appState.userData.activeAccent);
   cardsApi.applyMobileCols(appState.userData.mobileCols);
   colorsApi.applyMainColor(appState.userData.activeAccent);
@@ -232,6 +250,7 @@ applyGlobalTheme(appState.userData.theme);
     manageApi.loadManageData(),
   ]);
   promptsApi.updateIdsInfo();
+  cardsApi.openFromHash();
 }
 
 bootstrap();

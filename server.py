@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import json
 import getpass
 import hashlib
-from http.cookies import SimpleCookie
+import json
 import mimetypes
 import os
 import re
@@ -15,6 +14,7 @@ import threading
 import time
 from collections import Counter, deque
 from datetime import datetime
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -58,12 +58,13 @@ HOST = os.environ.get("WIKI_HOST", "127.0.0.1")  # Passer à 0.0.0.0 sur le NUC
 PORT = int(os.environ.get("WIKI_PORT", "8080"))
 AUTH_TOKEN = os.environ.get("WIKI_TOKEN", "devwiki-local")
 PASSWORD_HASH = os.environ.get("WIKI_PASSWORD_HASH", "").strip()
+SECURE_COOKIE = os.environ.get("WIKI_SECURE_COOKIE", "").strip().lower() in {"1", "true", "yes"}
 
 SESSION_COOKIE = "devwiki_session"
 SESSION_TTL_SEC = 30 * 24 * 3600  # 30 jours
 PBKDF2_ITERS = 600_000
 MAX_LOGIN_ATTEMPTS = 5
-LOGIN_WINDOW_SEC = 300            # 5 minutes À changer sur le NUC
+LOGIN_WINDOW_SEC = 300  # 5 minutes
 
 MAX_PAYLOAD_DEFAULT = 128 * 1024       # 128 Ko pour les routes courantes
 MAX_PAYLOAD_IMPORT = 2 * 1024 * 1024   # 2 Mo max pour l'import de lots de fiches
@@ -72,13 +73,37 @@ MAX_BACKUPS = 10
 ALLOWED_LANGS = {"html", "css", "js", "python", "json"}
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,78}$")
+BACKUP_NAME_RE = re.compile(r"^fiches-[0-9A-Za-z_-]{6,64}\.json$")
+
+CSP_HEADER = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; "
+    "media-src 'self' data:; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'"
+)
 
 # Liste blanche stricte des scripts exécutables depuis l'interface web
 SCRIPT_WHITELIST = {
     "generate_fiches": {"file": "generate_fiches.py", "mode": "count", "max_count": 50},
     "generate_nuit": {"file": "generate_nuit.py", "mode": "count", "max_count": 200},
     "clean_fiches": {"file": "clean_fiches.py", "mode": "apply_flag", "flag": "--apply"},
-    "clean_nuit": {"file": "clean_nuit.py", "mode": "apply_flag", "flag": "--apply"},
+    "clean_nuit": {
+        "file": "clean_fiches.py",
+        "mode": "apply_flag",
+        "flag": "--apply",
+        "extra_args": ["--file", "data/fiches_nuit.json"],
+    },
+    "audit_fiches": {
+        "file": "clean_fiches.py",
+        "mode": "fixed",
+        "extra_args": ["--audit"],
+    },
     "audit_nuit": {"file": "audit_nuit.py", "mode": "apply_flag", "flag": "--merge"},
 }
 
@@ -121,6 +146,20 @@ script_state = {
 AUTH_LOCK = threading.Lock()
 sessions_cache: dict[str, dict] = {}
 login_attempts: dict[str, list[float]] = {}
+
+
+def build_session_cookie(value: str, max_age: int) -> str:
+    """Construit l'en-tête Set-Cookie (ajoute Secure si WIKI_SECURE_COOKIE=true)."""
+    parts = [
+        f"{SESSION_COOKIE}={value}",
+        "HttpOnly",
+        "SameSite=Strict",
+        "Path=/",
+        f"Max-Age={max_age}",
+    ]
+    if SECURE_COOKIE:
+        parts.append("Secure")
+    return "; ".join(parts)
 
 
 def hash_password(password: str) -> str:
@@ -249,6 +288,7 @@ def record_failed_login(ip: str) -> None:
         recent.append(now)
         login_attempts[ip] = recent
 
+
 # =========================================================================
 # UTILITAIRES FICHIERS, PROMPTS INITIAUX & CACHE RAM
 # =========================================================================
@@ -269,7 +309,6 @@ def read_json(path: Path, fallback):
 
 def build_initial_prompts() -> list[dict]:
     """Importe intelligemment prompt.txt et ajoute des prompts dev prêts à l'emploi."""
-    # Lecture et nettoyage intelligent de prompt.txt (sans les commandes terminal de fin)
     gen_content = ""
     if PROMPT_TXT_PATH.exists():
         raw_lines = PROMPT_TXT_PATH.read_text(encoding="utf-8").splitlines()
@@ -521,40 +560,84 @@ def sanitize_user_data(data: dict) -> dict:
 
 
 def list_backups() -> list[dict]:
-    """Liste les sauvegardes manuelles dans data/backups/."""
+    """Liste les sauvegardes dans data/backups/ triées de la plus récente à la plus ancienne."""
     BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
-    items = []
-    for path in sorted(BACKUPS_DIR.glob("fiches-*.json"), reverse=True):
+    files = []
+    for path in BACKUPS_DIR.glob("fiches-*.json"):
         try:
             st = path.stat()
-            items.append({
-                "name": path.name,
-                "sizeKb": round(st.st_size / 1024, 1),
-                "createdAt": datetime.fromtimestamp(st.st_mtime).strftime("%d/%m/%Y %H:%M:%S"),
-            })
+            files.append((st.st_mtime, path, st.st_size))
         except OSError:
             continue
-    return items
+    files.sort(key=lambda item: item[0], reverse=True)
+    return [
+        {
+            "name": path.name,
+            "sizeKb": round(size / 1024, 1),
+            "createdAt": datetime.fromtimestamp(mtime).strftime("%d/%m/%Y %H:%M:%S"),
+        }
+        for mtime, path, size in files
+    ]
 
 
-def create_backup() -> dict:
-    """Crée une sauvegarde horodatée de data/fiches.json avec rotation (max 10)."""
+def _create_backup_unlocked(tag: str = "") -> dict:
+    """Crée une sauvegarde de fiches.json (doit être appelée sous WRITE_LOCK)."""
     BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    dest = BACKUPS_DIR / f"fiches-{stamp}.json"
-    with WRITE_LOCK:
-        shutil.copy2(FICHES_PATH, dest)
-        existing = sorted(BACKUPS_DIR.glob("fiches-*.json"), reverse=True)
-        for old_file in existing[MAX_BACKUPS:]:
-            try:
-                old_file.unlink()
-            except OSError:
-                pass
+    suffix = f"-{tag}" if tag else ""
+    dest = BACKUPS_DIR / f"fiches-{stamp}{suffix}.json"
+    shutil.copy2(FICHES_PATH, dest)
+
+    existing = sorted(BACKUPS_DIR.glob("fiches-*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for old_file in existing[MAX_BACKUPS:]:
+        try:
+            old_file.unlink()
+        except OSError:
+            pass
+
     st = dest.stat()
     return {
         "name": dest.name,
         "sizeKb": round(st.st_size / 1024, 1),
         "createdAt": datetime.fromtimestamp(st.st_mtime).strftime("%d/%m/%Y %H:%M:%S"),
+    }
+
+
+def create_backup() -> dict:
+    """Crée une sauvegarde horodatée de data/fiches.json avec rotation (max 10)."""
+    with WRITE_LOCK:
+        return _create_backup_unlocked()
+
+
+def restore_backup(name: str) -> tuple[bool, str, dict | None]:
+    """Restaure une sauvegarde de data/backups/ après création d'un instantané de sécurité."""
+    clean_name = str(name or "").strip()
+    if not BACKUP_NAME_RE.match(clean_name):
+        return False, "Nom de sauvegarde invalide.", None
+
+    base_resolved = BACKUPS_DIR.resolve()
+    src = (BACKUPS_DIR / clean_name).resolve()
+    if not src.is_relative_to(base_resolved) or not src.is_file():
+        return False, "Sauvegarde introuvable.", None
+
+    try:
+        restored_data = json.loads(src.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False, "Fichier de sauvegarde illisible ou corrompu.", None
+
+    if not isinstance(restored_data, list) or not all(isinstance(c, dict) for c in restored_data):
+        return False, "Structure de sauvegarde invalide (tableau de fiches attendu).", None
+
+    with WRITE_LOCK:
+        safety_info = _create_backup_unlocked(tag="pre-restore")
+        atomic_write_json(FICHES_PATH, restored_data)
+
+    refresh_fiches_cache(force=True)
+    return True, f"Sauvegarde « {clean_name} » restaurée ({len(restored_data)} fiches).", {
+        "restored": clean_name,
+        "safetyBackup": safety_info,
+        "total": len(restored_data),
+        "backups": list_backups(),
     }
 
 
@@ -583,7 +666,6 @@ def _stream_process_output(proc: subprocess.Popen, script_id: str) -> None:
             script_state["return_code"] = ret
             script_state["finished_at"] = datetime.now().strftime("%H:%M:%S")
             append_script_log(f"--- Fin de {script_id} (code {ret}) ---")
-        # Recharge automatiquement le cache si le script a modifié fiches.json
         refresh_fiches_cache(force=True)
 
 
@@ -596,7 +678,7 @@ def start_whitelisted_script(script_id: str, count: int | None, apply_flag: bool
     if not script_path.is_file() or script_path.parent != BASE_DIR:
         return False, f"Fichier script introuvable : {spec['file']}"
 
-    cmd = [sys.executable, "-u", str(script_path)]
+    cmd = [sys.executable, "-u", str(script_path), *spec.get("extra_args", [])]
     if spec["mode"] == "count":
         safe_count = max(1, min(int(count or 10), spec["max_count"]))
         cmd.append(str(safe_count))
@@ -644,7 +726,7 @@ def start_whitelisted_script(script_id: str, count: int | None, apply_flag: bool
 
     thread = threading.Thread(target=_stream_process_output, args=(proc, script_id), daemon=True)
     thread.start()
-    return True, f"Script {spec['file']} lancé."
+    return True, f"Script {script_id} lancé."
 
 
 def stop_running_script() -> tuple[bool, str]:
@@ -659,10 +741,26 @@ def stop_running_script() -> tuple[bool, str]:
             pass
     return True, "Signal d'arrêt envoyé."
 
+
 # =========================================================================
 # SYNCHRONISATION GITHUB (GIT STATUS / COMMIT / PUSH SÉCURISÉS)
 # =========================================================================
-GIT_FORBIDDEN_FILES = {".env", "data/sessions.json"}
+GIT_FORBIDDEN_EXACT = {".env", "data/sessions.json"}
+
+
+def is_forbidden_git_path(rel_path: str) -> bool:
+    """Bloque les fichiers sensibles ou temporaires avant tout git add."""
+    clean = rel_path.strip().strip('"').replace("\\", "/")
+    if " -> " in clean:
+        clean = clean.split(" -> ", 1)[1].strip().strip('"')
+    name = clean.rsplit("/", 1)[-1]
+    return (
+        clean in GIT_FORBIDDEN_EXACT
+        or name == ".env"
+        or name.startswith(".env.")
+        or clean.startswith("data/backups/")
+        or clean.endswith((".bak", ".tmp"))
+    )
 
 
 def _run_git(args: list[str], timeout: int = 25) -> subprocess.CompletedProcess:
@@ -684,9 +782,9 @@ def _run_git(args: list[str], timeout: int = 25) -> subprocess.CompletedProcess:
 
 def git_get_status() -> dict:
     try:
-        res = _run_git(["status", "--short", "--branch"], timeout=10)
+        res = _run_git(["status", "--short", "--branch", "-uall"], timeout=10)
     except (OSError, subprocess.TimeoutExpired) as err:
-        return {"ok": False, "output": f"Erreur git : {err}", "hasChanges": False}
+        return {"ok": False, "output": f"Erreur git : {err}", "hasChanges": False, "changedCount": 0}
     lines = [line for line in res.stdout.splitlines() if line.strip()]
     changed = [line for line in lines if not line.startswith("##")]
     return {
@@ -704,17 +802,17 @@ def git_commit_and_push(raw_message: str) -> tuple[bool, str]:
 
     try:
         with WRITE_LOCK:
-            status_res = _run_git(["status", "--porcelain"], timeout=10)
+            status_res = _run_git(["status", "--porcelain", "-uall"], timeout=10)
             if status_res.returncode != 0:
                 return False, status_res.stderr.strip() or "Impossible de lire git status."
             if not status_res.stdout.strip():
                 return False, "Aucune modification à commiter."
 
-            # Garde-fou : refuse si un fichier secret n'est pas ignoré
+            # Garde-fou : refuse si un fichier secret, backup ou temporaire est détecté
             for line in status_res.stdout.splitlines():
-                rel_path = line[3:].strip().replace("\\", "/")
-                if rel_path in GIT_FORBIDDEN_FILES:
-                    return False, f"Sécurité : {rel_path} détecté dans git status. Vérifie .gitignore."
+                rel_path = line[3:].strip()
+                if is_forbidden_git_path(rel_path):
+                    return False, f"Sécurité : '{rel_path}' détecté dans git status. Vérifie .gitignore."
 
             add_res = _run_git(["add", "-A"], timeout=15)
             if add_res.returncode != 0:
@@ -735,13 +833,13 @@ def git_commit_and_push(raw_message: str) -> tuple[bool, str]:
         return False, "Délai dépassé (25 s) : vérifie ta connexion ou tes identifiants Git."
     except OSError as err:
         return False, f"Git introuvable : {err}"
-    
+
+
 # =========================================================================
 # SERVEUR HTTP MULTI-THREAD
 # =========================================================================
 class WikiHandler(BaseHTTPRequestHandler):
     def log_message(self, format_str, *args):
-        # Logs console concis et lisibles
         now = datetime.now().strftime("%H:%M:%S")
         print(f"[{now}] {self.address_string()} - {format_str % args}")
 
@@ -752,7 +850,9 @@ class WikiHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache_control)
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", CSP_HEADER)
             if extra_headers:
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
@@ -809,7 +909,16 @@ class WikiHandler(BaseHTTPRequestHandler):
     def serve_static(self, req_path: str) -> None:
         """Sert strictement les fichiers autorisés dans public/."""
         rel = "index.html" if req_path == "/" else req_path.lstrip("/")
-        root_allowed = {"index.html", "login.html", "style.css", "app.js", "fonts.css", "manifest.json", "icon.svg"}
+        root_allowed = {
+            "index.html",
+            "login.html",
+            "style.css",
+            "app.js",
+            "sw.js",
+            "fonts.css",
+            "manifest.json",
+            "icon.svg",
+        }
         is_allowed = (
             rel in root_allowed
             or (rel.startswith("js/") and rel.endswith(".js") and rel.count("/") == 1)
@@ -943,7 +1052,7 @@ class WikiHandler(BaseHTTPRequestHandler):
         return self.serve_static(path)
 
     # ---------------------------------------------------------------------
-    # POST (toutes les écritures / exécutions exigent X-Auth-Token)
+    # POST (toutes les écritures / exécutions exigent CSRF ou X-Auth-Token)
     # ---------------------------------------------------------------------
     def do_POST(self):
         parsed = urlparse(self.path)
@@ -961,14 +1070,18 @@ class WikiHandler(BaseHTTPRequestHandler):
                 record_failed_login(client_ip)
                 return self.send_json(401, {"error": "Mot de passe incorrect."})
             raw_token, csrf = create_session()
-            cookie = f"{SESSION_COOKIE}={raw_token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_TTL_SEC}"
+            cookie = build_session_cookie(raw_token, SESSION_TTL_SEC)
             payload = json.dumps({"ok": True, "csrfToken": csrf}).encode("utf-8")
             return self.send_bytes(200, "application/json; charset=utf-8", payload, "no-store", {"Set-Cookie": cookie})
 
         if path == "/api/auth/logout":
-            token_hash, _ = get_session_by_cookie(self.headers.get("Cookie", ""))
-            delete_session(token_hash)
-            cookie = f"{SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+            if PASSWORD_HASH:
+                token_hash, sess = get_session_by_cookie(self.headers.get("Cookie", ""))
+                csrf = self.headers.get("X-CSRF-Token", "")
+                if not sess or not secrets.compare_digest(csrf, str(sess.get("csrf", ""))):
+                    return self.send_json(401, {"error": "Session expirée ou jeton CSRF invalide."})
+                delete_session(token_hash)
+            cookie = build_session_cookie("", 0)
             payload = json.dumps({"ok": True}).encode("utf-8")
             return self.send_bytes(200, "application/json; charset=utf-8", payload, "no-store", {"Set-Cookie": cookie})
 
@@ -990,6 +1103,14 @@ class WikiHandler(BaseHTTPRequestHandler):
         data, err = self.read_json_body(max_bytes=max_bytes)
         if err:
             return self.send_json(400, {"error": err})
+
+        # --- Restauration d'une sauvegarde ---
+        if path == "/api/backups/restore":
+            name = str(data.get("name", "")).strip() if isinstance(data, dict) else ""
+            ok, msg, details = restore_backup(name)
+            if not ok:
+                return self.send_json(400, {"ok": False, "error": msg})
+            return self.send_json(200, {"ok": True, "message": msg, **(details or {})})
 
         # --- Ajout d'une ou plusieurs fiches ---
         if path == "/api/cards/add":
